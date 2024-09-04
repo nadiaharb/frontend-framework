@@ -1,0 +1,1 @@
+{"version":3,"sources":["core/dom.js"],"names":["console","log"],"mappings":"AAAAA,OAAO,CAACC,GAAG,CAAC,OAAO,CAAC","file":"dom.40265df3.js","sourceRoot":"../src","sourcesContent":["console.log(\"hello\")"]}

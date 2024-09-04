@@ -1,0 +1,1302 @@
+// modules are defined as an array
+// [ module function, map of requires ]
+//
+// map of requires is short require name -> numeric require
+//
+// anything defined in a previous bundle is accessed via the
+// orig method which is the require for previous bundles
+parcelRequire = (function (modules, cache, entry, globalName) {
+  // Save the require from previous bundle to this closure if any
+  var previousRequire = typeof parcelRequire === 'function' && parcelRequire;
+  var nodeRequire = typeof require === 'function' && require;
+
+  function newRequire(name, jumped) {
+    if (!cache[name]) {
+      if (!modules[name]) {
+        // if we cannot find the module within our internal map or
+        // cache jump to the current global require ie. the last bundle
+        // that was added to the page.
+        var currentRequire = typeof parcelRequire === 'function' && parcelRequire;
+        if (!jumped && currentRequire) {
+          return currentRequire(name, true);
+        }
+
+        // If there are other bundles on this page the require from the
+        // previous one is saved to 'previousRequire'. Repeat this as
+        // many times as there are bundles until the module is found or
+        // we exhaust the require chain.
+        if (previousRequire) {
+          return previousRequire(name, true);
+        }
+
+        // Try the node require function if it exists.
+        if (nodeRequire && typeof name === 'string') {
+          return nodeRequire(name);
+        }
+
+        var err = new Error('Cannot find module \'' + name + '\'');
+        err.code = 'MODULE_NOT_FOUND';
+        throw err;
+      }
+
+      localRequire.resolve = resolve;
+      localRequire.cache = {};
+
+      var module = cache[name] = new newRequire.Module(name);
+
+      modules[name][0].call(module.exports, localRequire, module, module.exports, this);
+    }
+
+    return cache[name].exports;
+
+    function localRequire(x){
+      return newRequire(localRequire.resolve(x));
+    }
+
+    function resolve(x){
+      return modules[name][1][x] || x;
+    }
+  }
+
+  function Module(moduleName) {
+    this.id = moduleName;
+    this.bundle = newRequire;
+    this.exports = {};
+  }
+
+  newRequire.isParcelRequire = true;
+  newRequire.Module = Module;
+  newRequire.modules = modules;
+  newRequire.cache = cache;
+  newRequire.parent = previousRequire;
+  newRequire.register = function (id, exports) {
+    modules[id] = [function (require, module) {
+      module.exports = exports;
+    }, {}];
+  };
+
+  var error;
+  for (var i = 0; i < entry.length; i++) {
+    try {
+      newRequire(entry[i]);
+    } catch (e) {
+      // Save first error but execute all entries
+      if (!error) {
+        error = e;
+      }
+    }
+  }
+
+  if (entry.length) {
+    // Expose entry point to Node, AMD or browser globals
+    // Based on https://github.com/ForbesLindesay/umd/blob/master/template.js
+    var mainExports = newRequire(entry[entry.length - 1]);
+
+    // CommonJS
+    if (typeof exports === "object" && typeof module !== "undefined") {
+      module.exports = mainExports;
+
+    // RequireJS
+    } else if (typeof define === "function" && define.amd) {
+     define(function () {
+       return mainExports;
+     });
+
+    // <script>
+    } else if (globalName) {
+      this[globalName] = mainExports;
+    }
+  }
+
+  // Override the current require with this new one
+  parcelRequire = newRequire;
+
+  if (error) {
+    // throw error from earlier, _after updating parcelRequire_
+    throw error;
+  }
+
+  return newRequire;
+})({"core/dom.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.createElement = createElement;
+exports.diff = diff;
+exports.render = render;
+exports.renderElem = renderElem;
+function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t.return || t.return(); } finally { if (u) throw o; } } }; }
+function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (null != t) { var e, n, i, u, a = [], f = !0, o = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; f = !1; } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0); } catch (r) { o = !0, n = r; } finally { try { if (!f && null != t.return && (u = t.return(), Object(u) !== u)) return; } finally { if (o) throw n; } } return a; } }
+function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
+//This is probably the core of the framework
+//I recommend to watch this video  >>>> https://dev.to/ycmjason/building-a-simple-virtual-dom-from-scratch-3d05 
+//it helped me to understand whats is going on more than a book)))
+
+// It takes a tagName to specify the HTML element type ( 'div', 'span') and an 
+//optional object containing attrs (props:(for example id, class,etc) and events(onClick, onSubmit...))
+// and children (nested child elements).
+// It returns an object representing the virtual DOM structure, including 
+//the element type, attributes, and children, 
+//which can then be used for rendering or updating the actual DOM.
+function createElement(tagName) {
+  var _ref = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {},
+    _ref$attrs = _ref.attrs,
+    attrs = _ref$attrs === void 0 ? {} : _ref$attrs,
+    _ref$children = _ref.children,
+    children = _ref$children === void 0 ? [] : _ref$children;
+  return {
+    tagName: tagName,
+    attrs: attrs,
+    children: children
+  };
+}
+
+//creates and returns a real DOM element based on the provided virtual DOM description
+//so we can see it on the page.(virtual DOM we can for example console.log but it never rendered on page)
+//so this function will return a real DOM based on provided virtual one
+function renderElem(_ref2) {
+  var tagName = _ref2.tagName,
+    _ref2$attrs = _ref2.attrs,
+    attrs = _ref2$attrs === void 0 ? {} : _ref2$attrs,
+    _ref2$children = _ref2.children,
+    children = _ref2$children === void 0 ? [] : _ref2$children;
+  var $el = document.createElement(tagName);
+
+  // Separate attributes into props and events
+  var _attrs$props = attrs.props,
+    props = _attrs$props === void 0 ? {} : _attrs$props,
+    _attrs$events = attrs.events,
+    events = _attrs$events === void 0 ? {} : _attrs$events;
+
+  // Set properties (props)
+  for (var _i = 0, _Object$entries = Object.entries(props); _i < _Object$entries.length; _i++) {
+    var _Object$entries$_i = _slicedToArray(_Object$entries[_i], 2),
+      key = _Object$entries$_i[0],
+      value = _Object$entries$_i[1];
+    $el[key] = value; // Directly set properties
+  }
+
+  // Set attributes and event listeners (events)
+  for (var _i2 = 0, _Object$entries2 = Object.entries(events); _i2 < _Object$entries2.length; _i2++) {
+    var _Object$entries2$_i = _slicedToArray(_Object$entries2[_i2], 2),
+      _key = _Object$entries2$_i[0],
+      _value = _Object$entries2$_i[1];
+    if (_key.startsWith('on')) {
+      // Attach event listeners
+      $el.addEventListener(_key.substring(2).toLowerCase(), _value);
+    } else {
+      // Set other attributes
+      $el.setAttribute(_key, _value);
+    }
+  }
+
+  // Set children
+  var _iterator = _createForOfIteratorHelper(children),
+    _step;
+  try {
+    for (_iterator.s(); !(_step = _iterator.n()).done;) {
+      var child = _step.value;
+      var $child = render(child);
+      $el.appendChild($child);
+    }
+    //   console.log($el)
+  } catch (err) {
+    _iterator.e(err);
+  } finally {
+    _iterator.f();
+  }
+  return $el;
+}
+
+//here we call renderElem if node type is element, 
+//and if its type text we just return real DOM of that type
+//There are 4 node types but i used only 2. We can add all of them if needed.
+function render(vNode) {
+  //handle textNode
+  if (typeof vNode === 'string') {
+    return document.createTextNode(vNode);
+  }
+  //handle elementNode
+
+  return renderElem(vNode);
+}
+
+//generates a list of patches(changes) to update 
+//the attributes and event listeners of a DOM node based on differences between old and new attributes
+//updating class,id ,style, etc.. and onclick, onSubmit, onInput listeners
+var diffAttrs = function diffAttrs(oldAttrs, newAttrs) {
+  var patches = [];
+  var oldProps = oldAttrs.props || {};
+  var newProps = newAttrs.props || {};
+  var oldEvents = oldAttrs.events || {};
+  var newEvents = newAttrs.events || {};
+
+  // Set new props (regular attributes)
+  var _loop = function _loop() {
+    var _Object$entries3$_i = _slicedToArray(_Object$entries3[_i3], 2),
+      k = _Object$entries3$_i[0],
+      v = _Object$entries3$_i[1];
+    patches.push(function ($node) {
+      $node.setAttribute(k, v);
+      return $node;
+    });
+  };
+  for (var _i3 = 0, _Object$entries3 = Object.entries(newProps); _i3 < _Object$entries3.length; _i3++) {
+    _loop();
+  }
+
+  // Remove old props
+  var _loop2 = function _loop2(k) {
+    if (!(k in newProps)) {
+      patches.push(function ($node) {
+        $node.removeAttribute(k);
+        return $node;
+      });
+    }
+  };
+  for (var k in oldProps) {
+    _loop2(k);
+  }
+
+  // Set new event listeners
+  var _loop3 = function _loop3() {
+    var _Object$entries4$_i = _slicedToArray(_Object$entries4[_i4], 2),
+      k = _Object$entries4$_i[0],
+      v = _Object$entries4$_i[1];
+    patches.push(function ($node) {
+      var eventType = k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+      if (oldEvents[k]) {
+        $node.removeEventListener(eventType, oldEvents[k]); // Remove old event listener
+      }
+      $node.addEventListener(eventType, v); // Add new event listener
+      return $node;
+    });
+  };
+  for (var _i4 = 0, _Object$entries4 = Object.entries(newEvents); _i4 < _Object$entries4.length; _i4++) {
+    _loop3();
+  }
+
+  // Remove old event listeners
+  var _loop4 = function _loop4(_k) {
+    if (!(_k in newEvents)) {
+      patches.push(function ($node) {
+        var eventType = _k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+        $node.removeEventListener(eventType, oldEvents[_k]); // Remove old event listener
+        return $node;
+      });
+    }
+  };
+  for (var _k in oldEvents) {
+    _loop4(_k);
+  }
+  return function ($node) {
+    for (var _i5 = 0, _patches = patches; _i5 < _patches.length; _i5++) {
+      var patch = _patches[_i5];
+      patch($node);
+    }
+  };
+};
+////compares two lists of virtual children (old and new) and generates a 
+//list of patches to update the actual DOM nodes
+var diffChildren = function diffChildren(oldVChildren, newVChildren) {
+  var childrenPatches = [];
+  var _iterator2 = _createForOfIteratorHelper(zip(oldVChildren, newVChildren)),
+    _step2;
+  try {
+    for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
+      var _step2$value = _slicedToArray(_step2.value, 2),
+        oldChild = _step2$value[0],
+        newChild = _step2$value[1];
+      childrenPatches.push(diff(oldChild, newChild));
+    }
+  } catch (err) {
+    _iterator2.e(err);
+  } finally {
+    _iterator2.f();
+  }
+  var additionalPatches = [];
+  var _iterator3 = _createForOfIteratorHelper(newVChildren.slice(oldVChildren.length)),
+    _step3;
+  try {
+    var _loop5 = function _loop5() {
+      var additionalChild = _step3.value;
+      additionalPatches.push(function ($node) {
+        $node.appendChild(render(additionalChild));
+        return $node;
+      });
+    };
+    for (_iterator3.s(); !(_step3 = _iterator3.n()).done;) {
+      _loop5();
+    }
+  } catch (err) {
+    _iterator3.e(err);
+  } finally {
+    _iterator3.f();
+  }
+  return function ($parent) {
+    var _iterator4 = _createForOfIteratorHelper(zip(childrenPatches, $parent.childNodes)),
+      _step4;
+    try {
+      for (_iterator4.s(); !(_step4 = _iterator4.n()).done;) {
+        var _step4$value = _slicedToArray(_step4.value, 2),
+          _patch = _step4$value[0],
+          child = _step4$value[1];
+        _patch(child);
+      }
+    } catch (err) {
+      _iterator4.e(err);
+    } finally {
+      _iterator4.f();
+    }
+    for (var _i6 = 0, _additionalPatches = additionalPatches; _i6 < _additionalPatches.length; _i6++) {
+      var patch = _additionalPatches[_i6];
+      patch($parent);
+    }
+    return $parent;
+  };
+};
+
+//compute the differences between an old virtual node (vOldNode) and a new virtual node 
+//(vNewNode), and then generate the necessary patches to update the actual DOM.
+//so we dont need to re-render the whole page, we re-rendering only whatever changed
+function diff(vOldNode, vNewNode) {
+  if (vNewNode === undefined) {
+    return function ($node) {
+      $node.remove();
+      return undefined;
+    };
+  }
+  if (typeof vOldNode === 'string' || typeof vNewNode === 'string') {
+    if (vOldNode !== vNewNode) {
+      return function ($node) {
+        var $newNode = render(vNewNode);
+        $node.replaceWith($newNode);
+        return $newNode;
+      };
+    } else {
+      return function ($node) {
+        return undefined;
+      };
+    }
+  }
+  if (vOldNode.tagName !== vNewNode.tagName) {
+    return function ($node) {
+      var $newNode = render(vNewNode);
+      $node.replaceWith($newNode);
+      return $newNode;
+    };
+  }
+  var patchAttrs = diffAttrs(vOldNode.attrs, vNewNode.attrs);
+  var patchChildren = diffChildren(vOldNode.children, vNewNode.children);
+  return function ($node) {
+    patchAttrs($node);
+    patchChildren($node);
+    // console.log("NEW NODE",$node)
+    return $node;
+  };
+}
+
+//utils
+//just a helper function
+var zip = function zip(xs, ys) {
+  var zipped = [];
+  for (var i = 0; i < Math.min(xs.length, ys.length); i++) {
+    zipped.push([xs[i], ys[i]]);
+  }
+  return zipped;
+};
+},{}],"core/eventSystem.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.createEventDelegator = createEventDelegator;
+exports.mount = mount;
+exports.renderApp = renderApp;
+var _dom = require("./dom");
+var _test = require("../test");
+//this function used for initial render 
+function mount($node, $target) {
+  // $node is the new element to be mounted
+  // $target is the current root element
+  $target.innerHTML = ''; // Clear the content of the target element
+  $target.appendChild($node); // Append the new node to the root element
+  return $node; // Return the newly mounted node
+}
+
+// Render the app to the DOM
+var currentVNode = null; // Current Virtual DOM
+
+// Main render function
+//rendering or re-rendering the application’s user interface based on changes in the virtual DOM and the current URL
+function renderApp() {
+  console.log("rendering", currentVNode);
+  var $rootEl = document.getElementById("app");
+  if (!$rootEl) {
+    console.error("Root element not found.");
+    return;
+  }
+
+  // Get the current URL path and query parameters
+  var path = window.location.pathname || '/';
+  var queryParams = new URLSearchParams(window.location.search);
+
+  // Create a new virtual DOM node with parameters
+  var newVNode = (0, _test.App)({
+    path: path,
+    queryParams: queryParams
+  });
+  if (currentVNode) {
+    console.log("Updating existing virtual DOM");
+    var patch = (0, _dom.diff)(currentVNode, newVNode);
+    if (typeof patch === 'function') {
+      console.log("rootel", $rootEl);
+      $rootEl = patch($rootEl);
+    } else {
+      console.error("Patch function is not defined.");
+    }
+    currentVNode = newVNode;
+  } else {
+    console.log("Initial render");
+    var $app = (0, _dom.render)(newVNode);
+    $rootEl = mount($app, document.getElementById("app"));
+    currentVNode = newVNode;
+    // Create the event delegator after the initial render
+    createEventDelegator($rootEl);
+  }
+}
+
+// Event Delegator Function
+//It attaches event listeners (click, input, submit) 
+//to a root element and delegates events to find and execute the
+// appropriate event handlers defined on child elements. AS PER SPEC
+function createEventDelegator(rootEl) {
+  // Define event types you want to handle
+  var events = ['click', 'input', 'submit']; // Add more events as needed
+
+  // Register event listeners for each event type
+  events.forEach(function (eventType) {
+    rootEl.addEventListener(eventType, handleEvent);
+  });
+  function handleEvent(event) {
+    var target = event.target;
+
+    // Traverse up to find an element with an event handler
+    while (target) {
+      var handler = target["on".concat(event.type)];
+      if (handler) {
+        // Execute the event handler
+        handler(event);
+
+        // Optionally, prevent default behavior or stop propagation
+        if (event.defaultPrevented) return;
+
+        // Stop further event propagation
+        event.stopPropagation();
+        return;
+      }
+      target = target.parentNode; // Move up to the parent element
+    }
+  }
+}
+},{"./dom":"core/dom.js","../test":"test.js"}],"core/router.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Router = void 0;
+var _dom = require("./dom");
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
+function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || !1, o.configurable = !0, "value" in o && (o.writable = !0), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
+function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+//manages client-side routing in a single-page application.
+// It listens for changes in the URL, updates the displayed
+// content based on the current route, 
+//and allows navigation between routes. The router also supports handling internal 
+//link clicks to change the URL without reloading the page
+//Similar to the Router used in React i guess, but ofc super simple version. I think its enough for our framework
+var Router = exports.Router = /*#__PURE__*/function () {
+  function Router(routes) {
+    _classCallCheck(this, Router);
+    this.routes = routes;
+    window.addEventListener('popstate', this.handleRouteChange.bind(this));
+    this.handleRouteChange(); // Initial load
+    this.setupLinkListener(); // Add link click listener
+  }
+  return _createClass(Router, [{
+    key: "handleRouteChange",
+    value: function handleRouteChange() {
+      var path = window.location.pathname || '/';
+      var queryParams = this.getQueryParams();
+      var routeHandler = this.matchRoute(path);
+      if (routeHandler) {
+        var content = routeHandler({
+          path: path,
+          queryParams: queryParams
+        });
+        var appElement = document.getElementById('app');
+        if (appElement) {
+          appElement.innerHTML = ''; // Clear the current content
+          appElement.appendChild((0, _dom.render)(content)); // Render and append new content
+        } else {
+          console.error("Root element with id 'app' not found.");
+        }
+      } else {
+        console.error("No handler found for path: ".concat(path));
+      }
+    }
+
+    // Match the route with dynamic parameters
+  }, {
+    key: "matchRoute",
+    value: function matchRoute(path) {
+      var _this = this;
+      var _loop = function _loop(route) {
+          // Convert route pattern to regex
+          var regex = new RegExp('^' + route.replace(/:\w+/g, '(\\w+)') + '$');
+          var match = path.match(regex);
+          if (match) {
+            // Extract parameters from the URL
+            var params = _this.extractParams(route, path);
+            return {
+              v: function v(props) {
+                return _this.routes[route](props);
+              }
+            }; // Pass route props to handler
+          }
+        },
+        _ret;
+      for (var route in this.routes) {
+        _ret = _loop(route);
+        if (_ret) return _ret.v;
+      }
+      // Return the 404 handler if no route matches
+      return this.routes['/404'];
+    }
+
+    // Extract parameters from the URL based on route pattern
+  }, {
+    key: "extractParams",
+    value: function extractParams(routePattern, path) {
+      var keys = [];
+      var regex = new RegExp('^' + routePattern.replace(/:\w+/g, '(\\w+)') + '$');
+      var match = path.match(regex);
+      if (match) {
+        var values = match.slice(1);
+        var patternParts = routePattern.split('/');
+        patternParts.forEach(function (part, index) {
+          if (part.startsWith(':')) {
+            keys.push(part.substring(1));
+          }
+        });
+        return keys.reduce(function (params, key, index) {
+          params[key] = values[index];
+          return params;
+        }, {});
+      }
+      return {};
+    }
+
+    // Parse query parameters from the URL
+  }, {
+    key: "getQueryParams",
+    value: function getQueryParams() {
+      var queryString = window.location.search.slice(1);
+      var params = new URLSearchParams(queryString);
+      return params; // Returns a URLSearchParams object
+    }
+  }, {
+    key: "navigate",
+    value: function navigate(path) {
+      window.history.pushState({}, '', path); // Update the URL without reloading
+      this.handleRouteChange(); // Handle the route change
+    }
+  }, {
+    key: "setupLinkListener",
+    value: function setupLinkListener() {
+      var _this2 = this;
+      document.body.addEventListener('click', function (event) {
+        if (event.target.tagName === 'A' && event.target.getAttribute('href').startsWith('/')) {
+          event.preventDefault(); // Prevent the default full-page reload
+          var path = event.target.getAttribute('href');
+          _this2.navigate(path); // Use router's navigate method
+        }
+      });
+    }
+  }]);
+}();
+},{"./dom":"core/dom.js"}],"core/stateManager.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.store = void 0;
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
+function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || !1, o.configurable = !0, "value" in o && (o.writable = !0), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
+function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+//used for managing and sharing the application's state(User Data, Application DAta, global vars, etc)
+//in our app example we will keep here todo list array and count(just for testing)
+//u can find the sate in browser dev console>>Application>>Local Storage(appState)
+//we have methods to getCurrent state, setState(update state),load from local storage and add to local storage
+//we also have subscribe and notify methods (so we can update changed data on the page)
+var Store = /*#__PURE__*/function () {
+  function Store() {
+    var initialState = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+    _classCallCheck(this, Store);
+    // Load state from localStorage if it exists, otherwise use the initialState
+    var storedState = this.loadStateFromLocalStorage();
+    this.state = storedState ? storedState : initialState;
+    this.listeners = [];
+  }
+
+  // To get the state
+  return _createClass(Store, [{
+    key: "getState",
+    value: function getState() {
+      return this.state;
+    }
+
+    // To update the state
+  }, {
+    key: "setState",
+    value: function setState(newState) {
+      this.state = _objectSpread(_objectSpread({}, this.state), newState);
+      this.saveStateToLocalStorage(); // Save the updated state to localStorage
+      this.notify(); // Notify listeners that the state has changed
+    }
+
+    // To add listeners for state changes
+  }, {
+    key: "subscribe",
+    value: function subscribe(listener) {
+      this.listeners.push(listener);
+    }
+
+    // Notify listeners when the state changes
+  }, {
+    key: "notify",
+    value: function notify() {
+      var _this = this;
+      this.listeners.forEach(function (listener) {
+        return listener(_this.state);
+      });
+    }
+
+    // Save the current state to localStorage
+  }, {
+    key: "saveStateToLocalStorage",
+    value: function saveStateToLocalStorage() {
+      try {
+        var serializedState = JSON.stringify(this.state);
+        localStorage.setItem('appState', serializedState);
+      } catch (error) {
+        console.error('Error saving state to localStorage:', error);
+      }
+    }
+
+    // Load the state from localStorage
+  }, {
+    key: "loadStateFromLocalStorage",
+    value: function loadStateFromLocalStorage() {
+      try {
+        var serializedState = localStorage.getItem('appState');
+        if (serializedState === null) {
+          return undefined; // No saved state, use initial state
+        }
+        return JSON.parse(serializedState); // Parse the saved state from localStorage
+      } catch (error) {
+        console.error('Error loading state from localStorage:', error);
+        return undefined; // In case of error, fall back to initial state
+      }
+    }
+  }]);
+}(); // Root component
+var initialState = {
+  count: 0,
+  todo: []
+};
+
+// Create a store instance
+var store = exports.store = new Store(initialState);
+
+// Initialize and render the app
+//renderApp();
+/*
+  // Usage
+  const store = new Store({ count: 0 });
+  store.subscribe((state) => {
+    // Rerender components when state changes
+    renderApp(state);
+  });
+  */
+
+// Counter component using state
+// Counter component using state
+/*
+function Counter() {
+    // Get the current state
+    const { count } = getState(); // This should get the count from the global state
+
+    // Define the component structure using createElement
+    return createElement('div', {
+        children: [
+            createElement('h1', {
+                attrs: {
+                    props: { id: 'h1' }, // Regular attributes
+                    events: {} // No events for this element
+                },
+                children: [`Count: ${count}`] // Display the current count
+            }),
+            createElement('button', {
+                attrs: {
+                    props: {}, // Button does not need specific attributes
+                    events: {
+                        onClick: () => {
+                            const newCount = count + 1;
+                            setState({ count: newCount }); // Update the global state
+                            console.log(newCount, "NEW Count ON CLICK");
+                        }
+                    }
+                },
+                children: ['Increment']
+            })
+        ]
+    });
+}
+
+*/
+
+/*
+// Global state (no localStorage involved)
+let state = {count:0, todo:"get dressed"}; // Initialize state directly
+
+// Get the current state
+export function getState() {
+    return state;
+}
+
+// Update the state and trigger a re-render
+export function setState(newState) {
+   // console.log("current state", state, "new state", newState);
+    state = { ...state, ...newState }; // Update the global state
+   // console.log(state, "SETED STATE");
+    renderApp(); // Trigger re-render
+}
+*/
+},{}],"test.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.App = App;
+var _dom = require("./core/dom");
+var _eventSystem = require("./core/eventSystem");
+var _router = require("./core/router");
+var _stateManager = require("./core/stateManager");
+function _toConsumableArray(r) { return _arrayWithoutHoles(r) || _iterableToArray(r) || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
+function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _iterableToArray(r) { if ("undefined" != typeof Symbol && null != r[Symbol.iterator] || null != r["@@iterator"]) return Array.from(r); }
+function _arrayWithoutHoles(r) { if (Array.isArray(r)) return _arrayLikeToArray(r); }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+////TEST APP TODO AND COUNTER
+/*
+const createVApp=(count)=>createElement('div', {
+    attrs: {
+        id:"app",
+        dataCount: count,
+    },
+    children:[
+        String(count),
+        String("HELLO"),
+       createElement('img', {
+        attrs:{
+            props:{
+            src: "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExN2Z5amxua3h3cjhhbXJyd3h2cmI3cWhmbWs2ZXZzOWcwOHBzMXVoZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Im6d35ebkCIiGzonjI/giphy.webp"}
+        },
+       })
+    ]
+})
+
+let count=0
+let vApp=createVApp(count)
+const $app =render(vApp)
+
+let $rootEl=mount($app, document.getElementById("app"))
+
+setInterval(()=>{
+    count++
+const vNewApp=createVApp(count)
+const patch=diff(vApp,vNewApp)
+$rootEl=patch($rootEl)
+vApp=vNewApp
+},1000)
+console.log($app)
+
+*/
+
+//CODE BY USER OF FRAMEWORK 
+// TODO PAGE
+
+function TodoComponent() {
+  var _store$getState = _stateManager.store.getState(),
+    todo = _store$getState.todo;
+  var newTodo = '';
+  var handleInputChange = function handleInputChange(event) {
+    newTodo = event.target.value;
+  };
+  var handleSubmit = function handleSubmit(event) {
+    event.preventDefault();
+    _stateManager.store.setState({
+      todo: [].concat(_toConsumableArray(todo), [newTodo])
+    });
+    console.log(_stateManager.store);
+    newTodo = ''; // Clear the input field
+  };
+
+  // Handle item click to navigate
+  var handleItemClick = function handleItemClick(itemId) {
+    router.navigate("/items/".concat(itemId));
+  };
+  return (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        id: 'about'
+      }
+    },
+    children: [(0, _dom.createElement)('h2', {
+      attrs: {
+        props: {
+          id: 'about-header'
+        }
+      },
+      children: ['TODO Page']
+    }), (0, _dom.createElement)('div', {
+      attrs: {
+        props: {
+          id: 'todo-list'
+        }
+      },
+      children: todo.map(function (item, index) {
+        return (0, _dom.createElement)('p', {
+          attrs: {
+            props: {
+              class: 'todo-item'
+            },
+            events: {
+              onClick: function onClick() {
+                return handleItemClick(index + 1);
+              } // 1-based index for item ID
+            }
+          },
+          children: [item]
+        });
+      })
+    }), (0, _dom.createElement)('form', {
+      attrs: {
+        props: {
+          id: 'todo-form'
+        },
+        events: {
+          onSubmit: handleSubmit
+        }
+      },
+      children: [(0, _dom.createElement)('input', {
+        attrs: {
+          props: {
+            id: 'todo-input',
+            type: 'text',
+            placeholder: 'Enter new todo'
+          },
+          events: {
+            onInput: handleInputChange
+          }
+        }
+      }), (0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            type: 'submit'
+          }
+        },
+        children: ['Submit']
+      })]
+    })]
+  });
+}
+
+//Not found page
+function NotFoundComponent() {
+  console.log("not founds");
+  return (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        id: 'not-found'
+      }
+    },
+    children: [(0, _dom.createElement)('h2', {
+      attrs: {
+        props: {
+          id: 'not-found-header'
+        }
+      },
+      children: ['404 Not Found']
+    })]
+  });
+}
+
+//page to test dynamic urls(/items/:id)
+function ItemsComponent(_ref) {
+  var path = _ref.path,
+    queryParams = _ref.queryParams,
+    hash = _ref.hash;
+  var _store$getState2 = _stateManager.store.getState(),
+    todo = _store$getState2.todo;
+  console.log("items");
+  // Extract item ID from the path (e.g., /items/3)
+  var itemId = parseInt(path.split('/')[2], 10); // URL format is /items/:id
+
+  // Find the todo item based on itemId
+  var selectedTodo = todo[itemId - 1]; //get todo item  index
+
+  return (0, _dom.createElement)('div', {
+    children: [(0, _dom.createElement)('h2', {
+      children: ["Item ".concat(itemId)]
+    }), (0, _dom.createElement)('p', {
+      children: ["Todo: ".concat(selectedTodo || 'No item found')]
+    })]
+  });
+}
+
+//routes
+var routes = {
+  '/': App,
+  '/todo': TodoComponent,
+  '/items/:id': ItemsComponent,
+  '/404': NotFoundComponent
+};
+
+// Initialize the router
+var router = new _router.Router(routes);
+
+//main component(Home PAge)
+
+function App(_ref2) {
+  var path = _ref2.path,
+    queryParams = _ref2.queryParams;
+  // Get the current state from the store
+  var _store$getState3 = _stateManager.store.getState(),
+    count = _store$getState3.count,
+    todo = _store$getState3.todo;
+
+  // Extract count from the query string if available
+  var urlCount = queryParams.get('count') || count;
+  return (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        id: 'app',
+        class: 'any',
+        style: 'background-color: lightblue;'
+      } // Main container
+    },
+    children: [
+    // Navigation Buttons
+    (0, _dom.createElement)('div', {
+      attrs: {
+        props: {
+          id: 'navigation'
+        }
+      },
+      children: [(0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            id: 'home-button'
+          },
+          events: {
+            onClick: function onClick() {
+              return router.navigate('/');
+            }
+          }
+        },
+        children: ['Home']
+      }), (0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            id: 'about-button'
+          },
+          events: {
+            onClick: function onClick() {
+              return router.navigate('/todo');
+            }
+          }
+        },
+        children: ['Todo']
+      }), (0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            id: 'contact-button'
+          },
+          events: {
+            onClick: function onClick() {
+              return router.navigate('/contact');
+            }
+          }
+        },
+        children: ['Contact']
+      })]
+    }),
+    // Main Content
+    (0, _dom.createElement)('div', {
+      children: [(0, _dom.createElement)('h1', {
+        attrs: {
+          props: {
+            id: 'header',
+            class: 'class'
+          }
+        },
+        children: ['Welcome to my App']
+      }), (0, _dom.createElement)('div', {
+        children: [(0, _dom.createElement)('h1', {
+          attrs: {
+            props: {
+              id: 'h1',
+              class: "hui"
+            },
+            events: {} // No events for this element
+          },
+          children: ["Count: ".concat(urlCount)] // Display the current count (from URL or state)
+        }), (0, _dom.createElement)('button', {
+          attrs: {
+            props: {
+              id: 'increment-button'
+            },
+            // Unique id for button
+            events: {
+              onClick: function onClick() {
+                var newCount = _stateManager.store.getState().count + 2;
+                _stateManager.store.setState({
+                  count: newCount
+                }); // Update the global state using store
+                router.navigate("/?count=".concat(newCount)); // Sync the state with URL
+              }
+            }
+          },
+          children: ['Increment']
+        })]
+      }), (0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            id: 'reset-button'
+          },
+          events: {
+            onClick: function onClick() {
+              _stateManager.store.setState({
+                count: 0
+              }); // Reset the counter to 0 using store
+              router.navigate('/?count=0'); // Sync the reset state with URL
+            }
+          }
+        },
+        children: ['Reset Counter']
+      })]
+    })]
+  });
+}
+
+//re-render on state update(for example new item added to todo list)
+_stateManager.store.subscribe(function () {
+  (0, _eventSystem.renderApp)();
+  // Ensure the current route is re-rendered
+  router.handleRouteChange();
+});
+// Trigger the first render
+(0, _eventSystem.renderApp)();
+},{"./core/dom":"core/dom.js","./core/eventSystem":"core/eventSystem.js","./core/router":"core/router.js","./core/stateManager":"core/stateManager.js"}],"../node_modules/parcel-bundler/src/builtins/hmr-runtime.js":[function(require,module,exports) {
+var global = arguments[3];
+var OVERLAY_ID = '__parcel__error__overlay__';
+var OldModule = module.bundle.Module;
+function Module(moduleName) {
+  OldModule.call(this, moduleName);
+  this.hot = {
+    data: module.bundle.hotData,
+    _acceptCallbacks: [],
+    _disposeCallbacks: [],
+    accept: function (fn) {
+      this._acceptCallbacks.push(fn || function () {});
+    },
+    dispose: function (fn) {
+      this._disposeCallbacks.push(fn);
+    }
+  };
+  module.bundle.hotData = null;
+}
+module.bundle.Module = Module;
+var checkedAssets, assetsToAccept;
+var parent = module.bundle.parent;
+if ((!parent || !parent.isParcelRequire) && typeof WebSocket !== 'undefined') {
+  var hostname = "" || location.hostname;
+  var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+  var ws = new WebSocket(protocol + '://' + hostname + ':' + "44059" + '/');
+  ws.onmessage = function (event) {
+    checkedAssets = {};
+    assetsToAccept = [];
+    var data = JSON.parse(event.data);
+    if (data.type === 'update') {
+      var handled = false;
+      data.assets.forEach(function (asset) {
+        if (!asset.isNew) {
+          var didAccept = hmrAcceptCheck(global.parcelRequire, asset.id);
+          if (didAccept) {
+            handled = true;
+          }
+        }
+      });
+
+      // Enable HMR for CSS by default.
+      handled = handled || data.assets.every(function (asset) {
+        return asset.type === 'css' && asset.generated.js;
+      });
+      if (handled) {
+        console.clear();
+        data.assets.forEach(function (asset) {
+          hmrApply(global.parcelRequire, asset);
+        });
+        assetsToAccept.forEach(function (v) {
+          hmrAcceptRun(v[0], v[1]);
+        });
+      } else if (location.reload) {
+        // `location` global exists in a web worker context but lacks `.reload()` function.
+        location.reload();
+      }
+    }
+    if (data.type === 'reload') {
+      ws.close();
+      ws.onclose = function () {
+        location.reload();
+      };
+    }
+    if (data.type === 'error-resolved') {
+      console.log('[parcel] ✨ Error resolved');
+      removeErrorOverlay();
+    }
+    if (data.type === 'error') {
+      console.error('[parcel] 🚨  ' + data.error.message + '\n' + data.error.stack);
+      removeErrorOverlay();
+      var overlay = createErrorOverlay(data);
+      document.body.appendChild(overlay);
+    }
+  };
+}
+function removeErrorOverlay() {
+  var overlay = document.getElementById(OVERLAY_ID);
+  if (overlay) {
+    overlay.remove();
+  }
+}
+function createErrorOverlay(data) {
+  var overlay = document.createElement('div');
+  overlay.id = OVERLAY_ID;
+
+  // html encode message and stack trace
+  var message = document.createElement('div');
+  var stackTrace = document.createElement('pre');
+  message.innerText = data.error.message;
+  stackTrace.innerText = data.error.stack;
+  overlay.innerHTML = '<div style="background: black; font-size: 16px; color: white; position: fixed; height: 100%; width: 100%; top: 0px; left: 0px; padding: 30px; opacity: 0.85; font-family: Menlo, Consolas, monospace; z-index: 9999;">' + '<span style="background: red; padding: 2px 4px; border-radius: 2px;">ERROR</span>' + '<span style="top: 2px; margin-left: 5px; position: relative;">🚨</span>' + '<div style="font-size: 18px; font-weight: bold; margin-top: 20px;">' + message.innerHTML + '</div>' + '<pre>' + stackTrace.innerHTML + '</pre>' + '</div>';
+  return overlay;
+}
+function getParents(bundle, id) {
+  var modules = bundle.modules;
+  if (!modules) {
+    return [];
+  }
+  var parents = [];
+  var k, d, dep;
+  for (k in modules) {
+    for (d in modules[k][1]) {
+      dep = modules[k][1][d];
+      if (dep === id || Array.isArray(dep) && dep[dep.length - 1] === id) {
+        parents.push(k);
+      }
+    }
+  }
+  if (bundle.parent) {
+    parents = parents.concat(getParents(bundle.parent, id));
+  }
+  return parents;
+}
+function hmrApply(bundle, asset) {
+  var modules = bundle.modules;
+  if (!modules) {
+    return;
+  }
+  if (modules[asset.id] || !bundle.parent) {
+    var fn = new Function('require', 'module', 'exports', asset.generated.js);
+    asset.isNew = !modules[asset.id];
+    modules[asset.id] = [fn, asset.deps];
+  } else if (bundle.parent) {
+    hmrApply(bundle.parent, asset);
+  }
+}
+function hmrAcceptCheck(bundle, id) {
+  var modules = bundle.modules;
+  if (!modules) {
+    return;
+  }
+  if (!modules[id] && bundle.parent) {
+    return hmrAcceptCheck(bundle.parent, id);
+  }
+  if (checkedAssets[id]) {
+    return;
+  }
+  checkedAssets[id] = true;
+  var cached = bundle.cache[id];
+  assetsToAccept.push([bundle, id]);
+  if (cached && cached.hot && cached.hot._acceptCallbacks.length) {
+    return true;
+  }
+  return getParents(global.parcelRequire, id).some(function (id) {
+    return hmrAcceptCheck(global.parcelRequire, id);
+  });
+}
+function hmrAcceptRun(bundle, id) {
+  var cached = bundle.cache[id];
+  bundle.hotData = {};
+  if (cached) {
+    cached.hot.data = bundle.hotData;
+  }
+  if (cached && cached.hot && cached.hot._disposeCallbacks.length) {
+    cached.hot._disposeCallbacks.forEach(function (cb) {
+      cb(bundle.hotData);
+    });
+  }
+  delete bundle.cache[id];
+  bundle(id);
+  cached = bundle.cache[id];
+  if (cached && cached.hot && cached.hot._acceptCallbacks.length) {
+    cached.hot._acceptCallbacks.forEach(function (cb) {
+      cb();
+    });
+    return true;
+  }
+}
+},{}]},{},["../node_modules/parcel-bundler/src/builtins/hmr-runtime.js","test.js"], null)
+//# sourceMappingURL=/test.e98b79dd.js.map
