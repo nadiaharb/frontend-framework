@@ -1,3 +1,4 @@
+import { unmount } from "./eventSystem";
 //This is probably the core of the framework
 //I recommend to watch this video  >>>> https://dev.to/ycmjason/building-a-simple-virtual-dom-from-scratch-3d05 
 //it helped me to understand whats is going on more than a book)))
@@ -28,16 +29,22 @@ export function renderElem({ tagName, attrs = {}, children = [] }) {
     // Separate attributes into props and events
     const { props = {}, events = {} } = attrs;
 
-    // Set properties (props)
+    // Set properties and attributes (props)
     for (const [key, value] of Object.entries(props)) {
-        
-        $el[key] = value; // Directly set properties
+        // Special handling for certain attributes
+        if (key in $el) {
+            // Directly set properties if they exist on the element object (e.g., id, value)
+            $el[key] = value;
+        } else {
+            // Set other attributes using setAttribute (e.g., class, name, custom attributes)
+            $el.setAttribute(key, value);
+        }
     }
 
-    // Set attributes and event listeners (events)
+    // Set event listeners (events)
     for (const [key, value] of Object.entries(events)) {
         if (key.startsWith('on')) {
-            // Attach event listeners
+            // Attach event listeners (e.g., onClick -> click)
             $el.addEventListener(key.substring(2).toLowerCase(), value);
         } else {
             // Set other attributes
@@ -50,9 +57,10 @@ export function renderElem({ tagName, attrs = {}, children = [] }) {
         const $child = render(child);
         $el.appendChild($child);
     }
- //   console.log($el)
+
     return $el;
 }
+
 
 //here we call renderElem if node type is element, 
 //and if its type text we just return real DOM of that type
@@ -161,43 +169,59 @@ const diffChildren=(oldVChildren, newVChildren)=>{
 //compute the differences between an old virtual node (vOldNode) and a new virtual node 
 //(vNewNode), and then generate the necessary patches to update the actual DOM.
 //so we dont need to re-render the whole page, we re-rendering only whatever changed
-export function diff(vOldNode,vNewNode){
-    if(vNewNode===undefined){
-        return $node=>{
-            $node.remove()
-            return undefined
-        }
-    }
-    if(typeof vOldNode==='string'|| typeof vNewNode==='string'){
-        if(vOldNode!==vNewNode){
-            return $node=>{
-                const $newNode=render(vNewNode)
-            $node.replaceWith($newNode)
-            return $newNode
-            }
-        }else{
-            return $node=>{
-                return undefined
-            }
-        }
-    }
-    if (vOldNode.tagName!== vNewNode.tagName){
-        return $node =>{
-            const $newNode=render(vNewNode)
-            $node.replaceWith($newNode)
-            return $newNode
-        }
-    }
-    const patchAttrs=diffAttrs(vOldNode.attrs,vNewNode.attrs)
-    const patchChildren=diffChildren(vOldNode.children, vNewNode.children)
-return $node=>{
-  patchAttrs($node)
-  patchChildren($node)
- // console.log("NEW NODE",$node)
-  return $node
-}
-}
+export function diff(vOldNode, vNewNode) {
+    return $node => {
+        // Check if we're at the root element
+        const isRootElement = $node.id === 'app';
 
+        // If the new virtual node is undefined, remove the node
+        if (vNewNode === undefined) {
+            return $node => {
+                if (!isRootElement) {
+                    $node.remove();
+                }
+                return undefined;
+            };
+        }
+
+        // Handle string nodes (text nodes)
+        if (typeof vOldNode === 'string' || typeof vNewNode === 'string') {
+            if (vOldNode !== vNewNode) {
+                return $node => {
+                    const $newNode = render(vNewNode);
+                    if (!isRootElement) {
+                        $node.replaceWith($newNode);
+                    }
+                    return isRootElement ? $node : $newNode;
+                };
+            } else {
+                return $node => undefined;
+            }
+        }
+
+        // Prevent replacing the root element
+        if (vOldNode.tagName !== vNewNode.tagName && !isRootElement) {
+            return $node => {
+                const $newNode = render(vNewNode);
+                if (!isRootElement) {
+                    $node.replaceWith($newNode);
+                }
+                return isRootElement ? $node : $newNode;
+            };
+        }
+
+        // Patch attributes and children
+        const patchAttrs = diffAttrs(vOldNode.attrs, vNewNode.attrs);
+        const patchChildren = diffChildren(vOldNode.children, vNewNode.children);
+
+        // Apply patches to the existing node without replacing it
+        return $node => {
+            patchAttrs($node);
+            patchChildren($node);
+            return $node;
+        };
+    };
+}
 
 //utils
 //just a helper function

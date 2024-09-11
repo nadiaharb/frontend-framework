@@ -5,8 +5,8 @@ import { diff } from "./core/dom"
 import { renderApp } from "./core/eventSystem"
 import { Router } from "./core/router"
 import {store} from "./core/stateManager"
-
-
+import { Button } from "./core/component"
+import { HttpClient } from "./core/httpClient"
 
 ////TEST APP TODO AND COUNTER
 /*
@@ -50,77 +50,198 @@ console.log($app)
 function TodoComponent() {
     const { todo } = store.getState();
     let newTodo = '';
-  
+    let editingIndex = null;  // Track the index of the todo being edited
+    let editedTodo = '';      // Store the updated todo value during editing
+
+    // Handle input change for new todo or edit mode
     const handleInputChange = (event) => {
-      newTodo = event.target.value;
+        if (editingIndex !== null) {
+            editedTodo = event.target.value;  // Update the todo being edited
+        } else {
+            newTodo = event.target.value;  // Handle new todo input
+        }
     };
-  
+
+    // Handle form submission to add or edit a todo
     const handleSubmit = (event) => {
-      event.preventDefault();
-      store.setState({ todo: [...todo, newTodo] });
-      console.log(store);
-      newTodo = ''; // Clear the input field
+        event.preventDefault();
+        const { todo } = store.getState(); // Get the updated todo list
+
+        if (editingIndex !== null) {
+            // Save the edited todo
+            const updatedTodos = [...todo];
+            updatedTodos[editingIndex] = editedTodo;
+            store.setState({ todo: updatedTodos });
+            editingIndex = null;  // Reset the editing state
+            editedTodo = '';  // Clear the edited todo field
+            renderApp(); // Trigger re-render
+        } else if (newTodo.trim()) {
+            // Add new todo
+            store.setState({ todo: [...todo, newTodo] });
+            newTodo = '';  // Clear the input field for new todo
+            renderApp(); // Trigger re-render
+        }
     };
 
     // Handle item click to navigate
     const handleItemClick = (itemId) => {
         router.navigate(`/items/${itemId}`);
     };
-  
+
+    // Handle clearing all todos
+    const handleClearTodos = () => {
+        store.setState({ todo: [] });
+        renderApp(); // Trigger re-render
+    };
+
+    // Handle deleting a todo
+    const handleDeleteTodo = (index) => {
+        const updatedTodos = todo.filter((_, i) => i !== index);  // Remove the selected todo
+        store.setState({ todo: updatedTodos });
+        renderApp(); // Trigger re-render
+    };
+
+    // Handle editing a todo
+    const handleEditTodo = (index) => {
+        editingIndex = index;  // Set the current todo as being edited
+        editedTodo = todo[index];  // Pre-fill the input with the current todo value
+        renderApp();  // Trigger re-render to show the input field
+    };
+
     return createElement('div', {
-      attrs: {
-        props: { id: 'about' }
-      },
-      children: [
-        createElement('h2', {
-          attrs: {
-            props: { id: 'about-header' }
-          },
-          children: ['TODO Page']
-        }),
-        createElement('div', {
-          attrs: {
-            props: { id: 'todo-list' }
-          },
-          children: todo.map((item, index) =>
-            createElement('p', {
-              attrs: {
-                props: { class: 'todo-item' },
-                events: {
-                  onClick: () => handleItemClick(index + 1) // 1-based index for item ID
-                }
-              },
-              children: [item]
-            })
-          )
-        }),
-        createElement('form', {
-          attrs: {
-            props: { id: 'todo-form' },
-            events: {
-              onSubmit: handleSubmit
-            }
-          },
-          children: [
-            createElement('input', {
-              attrs: {
-                props: { id: 'todo-input', type: 'text', placeholder: 'Enter new todo' },
-                events: {
-                  onInput: handleInputChange
-                }
-              }
+        attrs: {
+            props: { id: 'todo-page' }
+        },
+        children: [
+            createElement('h2', {
+                attrs: {
+                    props: { id: 'todo-header' }
+                },
+                children: ['TODO Page']
             }),
+            createElement('div', {
+                attrs: {
+                    props: { id: 'todo-list' }
+                },
+                children: todo.map((item, index) => {
+                    if (editingIndex === index) {
+                        // Render an input field for the todo being edited
+                        return createElement('div', {
+                            attrs: {
+                                props: { class: 'todo-item-edit' }
+                            },
+                            children: [
+                                createElement('input', {
+                                    attrs: {
+                                        props: { type: 'text', value: editedTodo },  // Input for editing
+                                        events: {
+                                            onInput: handleInputChange
+                                        }
+                                    }
+                                }),
+                                createElement('button', {
+                                    attrs: {
+                                        props: { class: 'save-button' },
+                                        events: {
+                                            onClick: handleSubmit  // Save the edited value
+                                        }
+                                    },
+                                    children: ['Save']
+                                }),
+                                createElement('button', {
+                                    attrs: {
+                                        props: { class: 'cancel-button' },
+                                        events: {
+                                            onClick: () => {
+                                                editingIndex = null;
+                                                renderApp();  // Cancel editing and re-render
+                                            }
+                                        }
+                                    },
+                                    children: ['Cancel']
+                                })
+                            ]
+                        });
+                    } else {
+                        // Render the todo normally with edit and delete buttons
+                        return createElement('div', {
+                            attrs: {
+                                props: { class: 'todo-item' }
+                            },
+                            children: [
+                                createElement('p', {
+                                    attrs: {
+                                        props: { class: 'todo-text' },
+                                        events: {
+                                            onClick: () => handleItemClick(index + 1)  // Navigate to the item details
+                                        }
+                                    },
+                                    children: [item]
+                                }),
+                                // Edit Button
+                                createElement('button', {
+                                    attrs: {
+                                        props: { class: 'edit-button' },
+                                        events: {
+                                            onClick: () => handleEditTodo(index)  // Enable editing mode for this todo
+                                        }
+                                    },
+                                    children: ['Edit']
+                                }),
+                                // Delete Button
+                                createElement('button', {
+                                    attrs: {
+                                        props: { class: 'delete-button' },
+                                        events: {
+                                            onClick: () => handleDeleteTodo(index)  // Delete the todo
+                                        }
+                                    },
+                                    children: ['Delete']
+                                })
+                            ]
+                        });
+                    }
+                })
+            }),
+            createElement('form', {
+                attrs: {
+                    props: { id: 'todo-form' },
+                    events: {
+                        onSubmit: handleSubmit
+                    }
+                },
+                children: [
+                    createElement('input', {
+                        attrs: {
+                            props: { id: 'todo-input', type: 'text', placeholder: 'Enter new todo', value: newTodo },
+                            events: {
+                                onInput: handleInputChange
+                            }
+                        }
+                    }),
+                    createElement('button', {
+                        attrs: {
+                            props: { type: 'submit' }
+                        },
+                        children: ['Submit']
+                    })
+                ]
+            }),
+            // Clear Todo Button
             createElement('button', {
-              attrs: {
-                props: { type: 'submit' }
-              },
-              children: ['Submit']
+                attrs: {
+                    props: { id: 'clear-todo-button' },
+                    events: {
+                        onClick: handleClearTodos
+                    }
+                },
+                children: ['Clear Todos']
             })
-          ]
-        })
-      ]
+        ]
     });
 }
+
+
 
 //Not found page
 function NotFoundComponent() {
@@ -169,7 +290,8 @@ const routes = {
     '/': App,
     '/todo': TodoComponent,
     '/items/:id': ItemsComponent,
-    '/404': NotFoundComponent
+    '/404': NotFoundComponent,
+    '/cats': CatFactComponent,
   };
   
   // Initialize the router
@@ -183,45 +305,34 @@ export function App({ path, queryParams }) {
 
     // Extract count from the query string if available
     const urlCount = queryParams.get('count') || count;
-
+    
     return createElement('div', {
         attrs: {
-            props: { id: 'app', class: 'any', style: 'background-color: lightblue;' } // Main container
+            props: { id:"main-app", class: 'any yoo', style: 'background-color: lightblue;' } // Main container
         },
         children: [
             // Navigation Buttons
             createElement('div', {
                 attrs: {
-                    props: { id: 'navigation' }
+                    props: { id: 'navigation', class: "nav"}
                 },
                 children: [
-                    createElement('button', {
-                        attrs: {
-                            props: { id: 'home-button' },
-                            events: {
-                                onClick: () => router.navigate('/')
-                            }
-                        },
-                        children: ['Home']
+                    Button({
+                        id: 'home-button',
+                        onClick: () => router.navigate('/'),
+                        children: 'Home'
                     }),
-                    createElement('button', {
-                        attrs: {
-                            props: { id: 'about-button' },
-                            events: {
-                                onClick: () => router.navigate('/todo')
-                            }
-                        },
-                        children: ['Todo']
+                    Button({
+                        id: 'todo-button',
+                        onClick: () => router.navigate('/todo'),
+                        children: 'Todo'
                     }),
-                    createElement('button', {
-                        attrs: {
-                            props: { id: 'contact-button' },
-                            events: {
-                                onClick: () => router.navigate('/contact')
-                            }
-                        },
-                        children: ['Contact']
+                    Button({
+                        id: 'contact-button',
+                        onClick: () => router.navigate('/cats'),
+                        children: 'Cats Facts'
                     })
+                
                 ]
             }),
 
@@ -243,32 +354,25 @@ export function App({ path, queryParams }) {
                                 },
                                 children: [`Count: ${urlCount}`] // Display the current count (from URL or state)
                             }),
-                            createElement('button', {
-                                attrs: {
-                                    props: { id: 'increment-button' }, // Unique id for button
-                                    events: {
-                                        onClick: () => {
-                                            const newCount = store.getState().count + 2;
-                                            store.setState({ count: newCount }); // Update the global state using store
-                                            router.navigate(`/?count=${newCount}`); // Sync the state with URL
-                                        }
-                                    }
+                            Button({
+                                id: 'increment-button',
+                                onClick: () => {
+                                    const newCount = store.getState().count + 2;
+                                    store.setState({ count: newCount }); // Update the global state using store
+                                    router.navigate(`/?count=${newCount}`); // Sync the state with URL
                                 },
-                                children: ['Increment']
+                                children: 'Increment'
                             })
+                            
                         ]
                     }),
-                    createElement('button', {
-                        attrs: {
-                            props: { id: 'reset-button' },
-                            events: {
-                                onClick: () => {
-                                    store.setState({ count: 0 }); // Reset the counter to 0 using store
-                                    router.navigate('/?count=0'); // Sync the reset state with URL
-                                }
-                            }
+                    Button({
+                        id: 'reset-button',
+                        onClick: () => {
+                            store.setState({ count: 0 }); // Reset the counter to 0 using store
+                            router.navigate('/?count=0'); // Sync the reset state with URL
                         },
-                        children: ['Reset Counter']
+                        children: 'Reset Counter'
                     })
                 ]
             }),
@@ -276,6 +380,39 @@ export function App({ path, queryParams }) {
         ]
     });
 }
+//test HTTP
+export function CatFactComponent() {
+    // Function to fetch the cat fact and update the global state
+    const fetchCatFact = async () => {
+        try {
+            const data = await HttpClient.get('https://catfact.ninja/fact');
+            if (data && data.fact) {
+                store.setState({ fact: data.fact }); // Update the global state with the fetched fact
+            } else {
+                store.setState({ fact: 'Failed to fetch cat fact' });
+            }
+        } catch (err) {
+            store.setState({ fact: 'An error occurred while fetching cat fact' });
+        }
+    };
+
+    // Render the component that will show the cat fact and the button
+    return createElement('div', {
+        attrs: { props: { id: 'cat-fact' } },
+        children: [
+            createElement('h2', { children: ['Cat Fact'] }),
+            createElement('p', { children: [store.getState().fact || 'No fact loaded yet.'] }), // Display the fact from the store or default message
+            
+            // Add a button to fetch a random cat fact
+            Button({
+                id: 'get-fact-button',
+                onClick: fetchCatFact, // Fetch a new fact when the button is clicked
+                children: 'Get Random Cat Fact'
+            })
+        ]
+    });
+}
+
 
 
 //re-render on state update(for example new item added to todo list)

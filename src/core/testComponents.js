@@ -140,13 +140,3 @@ export function testNestedElements() {
 }
 
 
-//reusable component example
-export function Button({ id, onClick, children, style }) {
-    return createElement('button', {
-      attrs: {
-        props: { id, style },
-        events: { onClick }
-      },
-      children: [children]
-    });
-  }

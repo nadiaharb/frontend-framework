@@ -14,6 +14,43 @@ export function mount($node, $target) {
 }
 
 
+export function unmount(vNode) {
+    console.log("Unmounting", vNode);
+
+    if (!vNode) return;
+
+    // Check if the node has children and recursively unmount them
+    if (vNode.children && Array.isArray(vNode.children)) {
+        console.log("Unmounting children");
+        vNode.children.forEach(child => {
+            unmount(child);
+        });
+    }
+
+    // Remove event listeners if present
+    if (vNode.attrs && vNode.attrs.events) {
+        const $el = document.getElementById(vNode.attrs.props?.id);
+        if ($el) {
+            Object.entries(vNode.attrs.events).forEach(([eventType, handler]) => {
+                const event = eventType.replace(/^on/, '').toLowerCase();
+                console.log(`Removing event listener: ${event}`);
+                $el.removeEventListener(event, handler);
+            });
+        }
+    }
+
+    // Remove the DOM node itself if it exists
+    const $node = document.getElementById(vNode.attrs?.props?.id);
+    if ($node && $node.parentNode) {
+        console.log("Removing node from DOM");
+        $node.parentNode.removeChild($node);
+    } else {
+        console.log("Node not found or already removed");
+    }
+}
+
+
+
 // Render the app to the DOM
 let currentVNode = null; // Current Virtual DOM
 
@@ -22,7 +59,7 @@ let currentVNode = null; // Current Virtual DOM
 // Main render function
 //rendering or re-rendering the application’s user interface based on changes in the virtual DOM and the current URL
 export function renderApp() {
-    console.log("rendering", currentVNode);
+    //console.log("rendering", currentVNode);
 
     let $rootEl = document.getElementById("app");
     if (!$rootEl) {
@@ -42,7 +79,6 @@ export function renderApp() {
 
         const patch = diff(currentVNode, newVNode);
         if (typeof patch === 'function') {
-            console.log("rootel", $rootEl)
             $rootEl = patch($rootEl);
         } else {
             console.error("Patch function is not defined.");
@@ -58,6 +94,9 @@ export function renderApp() {
         createEventDelegator($rootEl);
     }
 }
+
+
+
 
 
 

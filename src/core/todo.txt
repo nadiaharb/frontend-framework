@@ -1,2 +1,12 @@
-state init function
-main div app handler
+fix div on patch ???? DONE!
+add http reqs  to todo app
+fix edit btn in todo app
+unmount function???
+style the todo app
+
+
+add eslint???
+refactor
+publish framework??
+
+
