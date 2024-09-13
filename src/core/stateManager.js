@@ -62,7 +62,7 @@ class Store {
 
 
 // Root component
-const initialState = { count: 0, todo: [], fact:"" };
+const initialState = { count: 0, todo: [], fact:"",showTestComponent:true,textContent:"Hello", editingIndex:null, editedTodo: ""};
 
 // Create a store instance
 export const store = new Store(initialState);

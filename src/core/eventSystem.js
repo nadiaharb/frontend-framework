@@ -15,37 +15,32 @@ export function mount($node, $target) {
 
 
 export function unmount(vNode) {
-    console.log("Unmounting", vNode);
-
+    console.log("Unmounting")
+    // Check if the virtual node exists
     if (!vNode) return;
 
-    // Check if the node has children and recursively unmount them
-    if (vNode.children && Array.isArray(vNode.children)) {
-        console.log("Unmounting children");
-        vNode.children.forEach(child => {
-            unmount(child);
+    // If the node has children, recursively unmount them
+    if (vNode.attrs && vNode.attrs.children && Array.isArray(vNode.attrs.children)) {
+        vNode.attrs.children.forEach(child => {
+            unmount(child);  // Unmount each child node recursively
         });
     }
 
-    // Remove event listeners if present
+    // If the node has event listeners, remove them
     if (vNode.attrs && vNode.attrs.events) {
         const $el = document.getElementById(vNode.attrs.props?.id);
         if ($el) {
             Object.entries(vNode.attrs.events).forEach(([eventType, handler]) => {
                 const event = eventType.replace(/^on/, '').toLowerCase();
-                console.log(`Removing event listener: ${event}`);
-                $el.removeEventListener(event, handler);
+                $el.removeEventListener(event, handler);  // Remove the attached event listener
             });
         }
     }
 
-    // Remove the DOM node itself if it exists
-    const $node = document.getElementById(vNode.attrs?.props?.id);
+    // Finally, remove the DOM node itself if it exists
+    const $node = document.getElementById(vNode.attrs.props?.id);
     if ($node && $node.parentNode) {
-        console.log("Removing node from DOM");
         $node.parentNode.removeChild($node);
-    } else {
-        console.log("Node not found or already removed");
     }
 }
 

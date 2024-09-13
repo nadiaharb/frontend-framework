@@ -10,6 +10,7 @@ import { unmount } from "./eventSystem";
 //the element type, attributes, and children, 
 //which can then be used for rendering or updating the actual DOM.
 export  function createElement(tagName, {attrs={},children=[]}={}){
+   // console.log(tagName, attrs, children, "create")
     return {
         tagName,
         attrs,
@@ -24,6 +25,8 @@ export  function createElement(tagName, {attrs={},children=[]}={}){
 //so we can see it on the page.(virtual DOM we can for example console.log but it never rendered on page)
 //so this function will return a real DOM based on provided virtual one
 export function renderElem({ tagName, attrs = {}, children = [] }) {
+    if (!tagName) return document.createTextNode(''); // Handle case where tagName is missing
+
     const $el = document.createElement(tagName);
 
     // Separate attributes into props and events
@@ -31,12 +34,9 @@ export function renderElem({ tagName, attrs = {}, children = [] }) {
 
     // Set properties and attributes (props)
     for (const [key, value] of Object.entries(props)) {
-        // Special handling for certain attributes
         if (key in $el) {
-            // Directly set properties if they exist on the element object (e.g., id, value)
             $el[key] = value;
         } else {
-            // Set other attributes using setAttribute (e.g., class, name, custom attributes)
             $el.setAttribute(key, value);
         }
     }
@@ -44,10 +44,8 @@ export function renderElem({ tagName, attrs = {}, children = [] }) {
     // Set event listeners (events)
     for (const [key, value] of Object.entries(events)) {
         if (key.startsWith('on')) {
-            // Attach event listeners (e.g., onClick -> click)
             $el.addEventListener(key.substring(2).toLowerCase(), value);
         } else {
-            // Set other attributes
             $el.setAttribute(key, value);
         }
     }
@@ -65,15 +63,21 @@ export function renderElem({ tagName, attrs = {}, children = [] }) {
 //here we call renderElem if node type is element, 
 //and if its type text we just return real DOM of that type
 //There are 4 node types but i used only 2. We can add all of them if needed.
-export function render(vNode){
-    //handle textNode
-    if(typeof vNode==='string'){
-        return document.createTextNode(vNode)
+export function render(vNode) {
+    // Handle null or undefined virtual nodes
+    if (vNode === null || vNode === undefined) {
+        return document.createTextNode(''); // Return an empty text node for null/undefined
     }
-    //handle elementNode
-   
-    return renderElem(vNode)
+
+    // Handle text nodes (strings)
+    if (typeof vNode === 'string') {
+        return document.createTextNode(vNode);
+    }
+
+    // Handle normal virtual DOM elements
+    return renderElem(vNode);
 }
+
 
 
 //generates a list of patches(changes) to update 
@@ -178,6 +182,8 @@ export function diff(vOldNode, vNewNode) {
         if (vNewNode === undefined) {
             return $node => {
                 if (!isRootElement) {
+                    // Call unmount for the old node before removing it
+                    unmount(vOldNode);
                     $node.remove();
                 }
                 return undefined;
@@ -190,6 +196,8 @@ export function diff(vOldNode, vNewNode) {
                 return $node => {
                     const $newNode = render(vNewNode);
                     if (!isRootElement) {
+                        // Call unmount for the old node before replacing it
+                        unmount(vOldNode);
                         $node.replaceWith($newNode);
                     }
                     return isRootElement ? $node : $newNode;
@@ -199,14 +207,14 @@ export function diff(vOldNode, vNewNode) {
             }
         }
 
-        // Prevent replacing the root element
+        // Handle cases where node types differ
         if (vOldNode.tagName !== vNewNode.tagName && !isRootElement) {
             return $node => {
                 const $newNode = render(vNewNode);
-                if (!isRootElement) {
-                    $node.replaceWith($newNode);
-                }
-                return isRootElement ? $node : $newNode;
+                // Call unmount for the old node before replacing it
+                unmount(vOldNode);
+                $node.replaceWith($newNode);
+                return $newNode;
             };
         }
 
@@ -216,12 +224,18 @@ export function diff(vOldNode, vNewNode) {
 
         // Apply patches to the existing node without replacing it
         return $node => {
+            // Apply attribute patches
             patchAttrs($node);
+
+            // Apply child patches
             patchChildren($node);
+
             return $node;
         };
     };
 }
+
+
 
 //utils
 //just a helper function

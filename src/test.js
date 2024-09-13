@@ -47,40 +47,36 @@ console.log($app)
 //CODE BY USER OF FRAMEWORK 
 // TODO PAGE
 
-function TodoComponent() {
-    const { todo } = store.getState();
-    let newTodo = '';
-    let editingIndex = null;  // Track the index of the todo being edited
-    let editedTodo = '';      // Store the updated todo value during editing
+export function TodoComponent() {
+    const { todo, newTodo, editingIndex, editedTodo } = store.getState();
+
+    // Local variables to handle input changes
+    let localNewTodo = newTodo;
+    let localEditedTodo = editedTodo;
 
     // Handle input change for new todo or edit mode
     const handleInputChange = (event) => {
+        const value = event.target.value;
         if (editingIndex !== null) {
-            editedTodo = event.target.value;  // Update the todo being edited
+            localEditedTodo = value; // Update local variable for editing
         } else {
-            newTodo = event.target.value;  // Handle new todo input
+            localNewTodo = value; // Update local variable for new todo
         }
     };
 
     // Handle form submission to add or edit a todo
     const handleSubmit = (event) => {
         event.preventDefault();
-        const { todo } = store.getState(); // Get the updated todo list
-
         if (editingIndex !== null) {
             // Save the edited todo
             const updatedTodos = [...todo];
-            updatedTodos[editingIndex] = editedTodo;
-            store.setState({ todo: updatedTodos });
-            editingIndex = null;  // Reset the editing state
-            editedTodo = '';  // Clear the edited todo field
-            renderApp(); // Trigger re-render
-        } else if (newTodo.trim()) {
+            updatedTodos[editingIndex] = localEditedTodo;
+            store.setState({ todo: updatedTodos, editingIndex: null, editedTodo: '', newTodo: '' });
+        } else if (localNewTodo.trim()) {
             // Add new todo
-            store.setState({ todo: [...todo, newTodo] });
-            newTodo = '';  // Clear the input field for new todo
-            renderApp(); // Trigger re-render
+            store.setState({ todo: [...todo, localNewTodo], newTodo: '' });
         }
+        renderApp(); // Trigger re-render
     };
 
     // Handle item click to navigate
@@ -96,67 +92,53 @@ function TodoComponent() {
 
     // Handle deleting a todo
     const handleDeleteTodo = (index) => {
-        const updatedTodos = todo.filter((_, i) => i !== index);  // Remove the selected todo
+        const updatedTodos = todo.filter((_, i) => i !== index); // Remove the selected todo
         store.setState({ todo: updatedTodos });
         renderApp(); // Trigger re-render
     };
 
     // Handle editing a todo
     const handleEditTodo = (index) => {
-        editingIndex = index;  // Set the current todo as being edited
-        editedTodo = todo[index];  // Pre-fill the input with the current todo value
-        renderApp();  // Trigger re-render to show the input field
+        store.setState({ editingIndex: index, editedTodo: todo[index] });
+        
+        renderApp(); // Trigger re-render to show the input field
     };
 
     return createElement('div', {
-        attrs: {
-            props: { id: 'todo-page' }
-        },
+        attrs: { props: { id: 'todo-page' } },
         children: [
             createElement('h2', {
-                attrs: {
-                    props: { id: 'todo-header' }
-                },
+                attrs: { props: { id: 'todo-header' } },
                 children: ['TODO Page']
             }),
             createElement('div', {
-                attrs: {
-                    props: { id: 'todo-list' }
-                },
+                attrs: { props: { id: 'todo-list' } },
                 children: todo.map((item, index) => {
                     if (editingIndex === index) {
                         // Render an input field for the todo being edited
                         return createElement('div', {
-                            attrs: {
-                                props: { class: 'todo-item-edit' }
-                            },
+                            attrs: { props: { class: 'todo-item-edit' } },
                             children: [
                                 createElement('input', {
                                     attrs: {
-                                        props: { type: 'text', value: editedTodo },  // Input for editing
-                                        events: {
-                                            onInput: handleInputChange
-                                        }
+                                        props: { type: 'text', value: localEditedTodo }, // Input for editing
+                                        events: { onInput: handleInputChange }
                                     }
                                 }),
                                 createElement('button', {
                                     attrs: {
                                         props: { class: 'save-button' },
-                                        events: {
-                                            onClick: handleSubmit  // Save the edited value
-                                        }
+                                        events: { onClick: handleSubmit } // Save the edited value
                                     },
                                     children: ['Save']
                                 }),
                                 createElement('button', {
                                     attrs: {
                                         props: { class: 'cancel-button' },
-                                        events: {
-                                            onClick: () => {
-                                                editingIndex = null;
-                                                renderApp();  // Cancel editing and re-render
-                                            }
-                                        }
+                                        events: { onClick: () => {
+                                            store.setState({ editingIndex: null, editedTodo: '' });
+                                            renderApp(); // Cancel editing and re-render
+                                        }}
                                     },
                                     children: ['Cancel']
                                 })
@@ -165,16 +147,12 @@ function TodoComponent() {
                     } else {
                         // Render the todo normally with edit and delete buttons
                         return createElement('div', {
-                            attrs: {
-                                props: { class: 'todo-item' }
-                            },
+                            attrs: { props: { class: 'todo-item' } },
                             children: [
                                 createElement('p', {
                                     attrs: {
                                         props: { class: 'todo-text' },
-                                        events: {
-                                            onClick: () => handleItemClick(index + 1)  // Navigate to the item details
-                                        }
+                                        events: { onClick: () => handleItemClick(index + 1) } // Navigate to item details
                                     },
                                     children: [item]
                                 }),
@@ -182,9 +160,7 @@ function TodoComponent() {
                                 createElement('button', {
                                     attrs: {
                                         props: { class: 'edit-button' },
-                                        events: {
-                                            onClick: () => handleEditTodo(index)  // Enable editing mode for this todo
-                                        }
+                                        events: { onClick: () => handleEditTodo(index) } // Enable editing mode for this todo
                                     },
                                     children: ['Edit']
                                 }),
@@ -192,9 +168,7 @@ function TodoComponent() {
                                 createElement('button', {
                                     attrs: {
                                         props: { class: 'delete-button' },
-                                        events: {
-                                            onClick: () => handleDeleteTodo(index)  // Delete the todo
-                                        }
+                                        events: { onClick: () => handleDeleteTodo(index) } // Delete the todo
                                     },
                                     children: ['Delete']
                                 })
@@ -206,23 +180,17 @@ function TodoComponent() {
             createElement('form', {
                 attrs: {
                     props: { id: 'todo-form' },
-                    events: {
-                        onSubmit: handleSubmit
-                    }
+                    events: { onSubmit: handleSubmit }
                 },
                 children: [
                     createElement('input', {
                         attrs: {
-                            props: { id: 'todo-input', type: 'text', placeholder: 'Enter new todo', value: newTodo },
-                            events: {
-                                onInput: handleInputChange
-                            }
+                            props: { id: 'todo-input', type: 'text', placeholder: 'Enter new todo', value: localNewTodo },
+                            events: { onInput: handleInputChange }
                         }
                     }),
                     createElement('button', {
-                        attrs: {
-                            props: { type: 'submit' }
-                        },
+                        attrs: { props: { type: 'submit' } },
                         children: ['Submit']
                     })
                 ]
@@ -231,17 +199,13 @@ function TodoComponent() {
             createElement('button', {
                 attrs: {
                     props: { id: 'clear-todo-button' },
-                    events: {
-                        onClick: handleClearTodos
-                    }
+                    events: { onClick: handleClearTodos }
                 },
                 children: ['Clear Todos']
             })
         ]
     });
 }
-
-
 
 //Not found page
 function NotFoundComponent() {
@@ -264,7 +228,6 @@ function NotFoundComponent() {
 //page to test dynamic urls(/items/:id)
 function ItemsComponent({ path, queryParams, hash }) {
     const { todo } = store.getState();
-    console.log("items")
     // Extract item ID from the path (e.g., /items/3)
     const itemId = parseInt(path.split('/')[2], 10); // URL format is /items/:id
 
@@ -292,6 +255,7 @@ const routes = {
     '/items/:id': ItemsComponent,
     '/404': NotFoundComponent,
     '/cats': CatFactComponent,
+    '/test':TestUnmount,
   };
   
   // Initialize the router
@@ -331,6 +295,11 @@ export function App({ path, queryParams }) {
                         id: 'contact-button',
                         onClick: () => router.navigate('/cats'),
                         children: 'Cats Facts'
+                    }),
+                    Button({
+                        id: 'tst-button',
+                        onClick: () => router.navigate('/test'),
+                        children: 'Test'
                     })
                 
                 ]
@@ -413,6 +382,59 @@ export function CatFactComponent() {
     });
 }
 
+
+
+
+//TEST 
+
+// TestComponent.js
+
+// LifecycleComponent.js
+// TestComponent.js
+
+// TestComponent.js
+export function TestUnmount() {
+    // Get the current state from the store
+    const { textContent } = store.getState();
+    console.log('Current text content:', textContent);
+
+    // Function to toggle text content
+    const handleToggle = () => {
+        console.log('Toggle clicked');
+        // Update the state in the store
+        store.setState({ textContent: textContent === 'Hello World' ? 'Goodbye World' : 'Hello World' });
+        
+        // Trigger re-render to apply changes
+        renderApp(); // Ensure this correctly re-renders the application
+    };
+
+    return createElement('div', {
+        attrs: { props: { id: 'test-unmount' } },
+        children: [
+            createElement('button', {
+                attrs: {
+                    props: { id: 'toggle-button' },
+                    events: { onClick: handleToggle }
+                },
+                children: ['Toggle Text']
+            }),
+            createElement('div', {
+                attrs: { props: { id: 'text-node' } },
+                children: [textContent] // This will be a text node
+            })
+        ]
+    });
+}
+export function TestComponent() {
+    // Initial text
+    return createElement('div', {
+        attrs: { props: { id: 'test-component' } },
+        children: [
+            createElement('h2', { children: ['Test Component'] }),
+            createElement('p', { children: ['This is a test component.'] })
+        ]
+    });
+}
 
 
 //re-render on state update(for example new item added to todo list)

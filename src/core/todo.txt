@@ -1,6 +1,6 @@
 fix div on patch ???? DONE!
-add http reqs  to todo app
-fix edit btn in todo app
+add http reqs  to todo app done
+fix edit btn in todo app  
 unmount function???
 style the todo app
 

@@ -17,24 +17,32 @@ export class Router {
       this.setupLinkListener(); // Add link click listener
   }
 
+  // Handle route changes and update DOM
   handleRouteChange() {
-      const path = window.location.pathname || '/';
-      const queryParams = this.getQueryParams();
-      const routeHandler = this.matchRoute(path);
+    const path = window.location.pathname || '/';
+    const queryParams = this.getQueryParams();
+    const routeHandler = this.matchRoute(path);
 
-      if (routeHandler) {
-          const content = routeHandler({ path, queryParams });
-          const appElement = document.getElementById('app');
-          if (appElement) {
-              appElement.innerHTML = ''; // Clear the current content
-              appElement.appendChild(render(content)); // Render and append new content
-          } else {
-              console.error("Root element with id 'app' not found.");
-          }
-      } else {
-          console.error(`No handler found for path: ${path}`);
-      }
-  }
+    if (routeHandler) {
+        const content = routeHandler({ path, queryParams });
+        const appElement = document.getElementById('app');
+
+        if (appElement) {
+            // Clear the current content
+            while (appElement.firstChild) {
+                appElement.removeChild(appElement.firstChild);
+            }
+            
+            // Render and append new content
+            const $newContent = render(content);
+            appElement.appendChild($newContent);
+        } else {
+            console.error("Root element with id 'app' not found.");
+        }
+    } else {
+        console.error(`No handler found for path: ${path}`);
+    }
+}
 
   // Match the route with dynamic parameters
   matchRoute(path) {

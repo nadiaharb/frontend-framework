@@ -144,19 +144,19 @@ function mount($node, $target) {
   return $node; // Return the newly mounted node
 }
 function unmount(vNode) {
-  var _vNode$attrs;
-  console.log("Unmounting", vNode);
+  var _vNode$attrs$props2;
+  console.log("Unmounting");
+  // Check if the virtual node exists
   if (!vNode) return;
 
-  // Check if the node has children and recursively unmount them
-  if (vNode.children && Array.isArray(vNode.children)) {
-    console.log("Unmounting children");
-    vNode.children.forEach(function (child) {
-      unmount(child);
+  // If the node has children, recursively unmount them
+  if (vNode.attrs && vNode.attrs.children && Array.isArray(vNode.attrs.children)) {
+    vNode.attrs.children.forEach(function (child) {
+      unmount(child); // Unmount each child node recursively
     });
   }
 
-  // Remove event listeners if present
+  // If the node has event listeners, remove them
   if (vNode.attrs && vNode.attrs.events) {
     var _vNode$attrs$props;
     var $el = document.getElementById((_vNode$attrs$props = vNode.attrs.props) === null || _vNode$attrs$props === void 0 ? void 0 : _vNode$attrs$props.id);
@@ -166,19 +166,15 @@ function unmount(vNode) {
           eventType = _ref2[0],
           handler = _ref2[1];
         var event = eventType.replace(/^on/, '').toLowerCase();
-        console.log("Removing event listener: ".concat(event));
-        $el.removeEventListener(event, handler);
+        $el.removeEventListener(event, handler); // Remove the attached event listener
       });
     }
   }
 
-  // Remove the DOM node itself if it exists
-  var $node = document.getElementById((_vNode$attrs = vNode.attrs) === null || _vNode$attrs === void 0 || (_vNode$attrs = _vNode$attrs.props) === null || _vNode$attrs === void 0 ? void 0 : _vNode$attrs.id);
+  // Finally, remove the DOM node itself if it exists
+  var $node = document.getElementById((_vNode$attrs$props2 = vNode.attrs.props) === null || _vNode$attrs$props2 === void 0 ? void 0 : _vNode$attrs$props2.id);
   if ($node && $node.parentNode) {
-    console.log("Removing node from DOM");
     $node.parentNode.removeChild($node);
-  } else {
-    console.log("Node not found or already removed");
   }
 }
 
@@ -291,6 +287,7 @@ function createElement(tagName) {
     attrs = _ref$attrs === void 0 ? {} : _ref$attrs,
     _ref$children = _ref.children,
     children = _ref$children === void 0 ? [] : _ref$children;
+  // console.log(tagName, attrs, children, "create")
   return {
     tagName: tagName,
     attrs: attrs,
@@ -307,6 +304,8 @@ function renderElem(_ref2) {
     attrs = _ref2$attrs === void 0 ? {} : _ref2$attrs,
     _ref2$children = _ref2.children,
     children = _ref2$children === void 0 ? [] : _ref2$children;
+  if (!tagName) return document.createTextNode(''); // Handle case where tagName is missing
+
   var $el = document.createElement(tagName);
 
   // Separate attributes into props and events
@@ -320,12 +319,9 @@ function renderElem(_ref2) {
     var _Object$entries$_i = _slicedToArray(_Object$entries[_i], 2),
       key = _Object$entries$_i[0],
       value = _Object$entries$_i[1];
-    // Special handling for certain attributes
     if (key in $el) {
-      // Directly set properties if they exist on the element object (e.g., id, value)
       $el[key] = value;
     } else {
-      // Set other attributes using setAttribute (e.g., class, name, custom attributes)
       $el.setAttribute(key, value);
     }
   }
@@ -336,10 +332,8 @@ function renderElem(_ref2) {
       _key = _Object$entries2$_i[0],
       _value = _Object$entries2$_i[1];
     if (_key.startsWith('on')) {
-      // Attach event listeners (e.g., onClick -> click)
       $el.addEventListener(_key.substring(2).toLowerCase(), _value);
     } else {
-      // Set other attributes
       $el.setAttribute(_key, _value);
     }
   }
@@ -365,12 +359,17 @@ function renderElem(_ref2) {
 //and if its type text we just return real DOM of that type
 //There are 4 node types but i used only 2. We can add all of them if needed.
 function render(vNode) {
-  //handle textNode
+  // Handle null or undefined virtual nodes
+  if (vNode === null || vNode === undefined) {
+    return document.createTextNode(''); // Return an empty text node for null/undefined
+  }
+
+  // Handle text nodes (strings)
   if (typeof vNode === 'string') {
     return document.createTextNode(vNode);
   }
-  //handle elementNode
 
+  // Handle normal virtual DOM elements
   return renderElem(vNode);
 }
 
@@ -521,6 +520,8 @@ function diff(vOldNode, vNewNode) {
     if (vNewNode === undefined) {
       return function ($node) {
         if (!isRootElement) {
+          // Call unmount for the old node before removing it
+          (0, _eventSystem.unmount)(vOldNode);
           $node.remove();
         }
         return undefined;
@@ -533,6 +534,8 @@ function diff(vOldNode, vNewNode) {
         return function ($node) {
           var $newNode = render(vNewNode);
           if (!isRootElement) {
+            // Call unmount for the old node before replacing it
+            (0, _eventSystem.unmount)(vOldNode);
             $node.replaceWith($newNode);
           }
           return isRootElement ? $node : $newNode;
@@ -544,14 +547,14 @@ function diff(vOldNode, vNewNode) {
       }
     }
 
-    // Prevent replacing the root element
+    // Handle cases where node types differ
     if (vOldNode.tagName !== vNewNode.tagName && !isRootElement) {
       return function ($node) {
         var $newNode = render(vNewNode);
-        if (!isRootElement) {
-          $node.replaceWith($newNode);
-        }
-        return isRootElement ? $node : $newNode;
+        // Call unmount for the old node before replacing it
+        (0, _eventSystem.unmount)(vOldNode);
+        $node.replaceWith($newNode);
+        return $newNode;
       };
     }
 
@@ -561,7 +564,10 @@ function diff(vOldNode, vNewNode) {
 
     // Apply patches to the existing node without replacing it
     return function ($node) {
+      // Apply attribute patches
       patchAttrs($node);
+
+      // Apply child patches
       patchChildren($node);
       return $node;
     };
@@ -605,6 +611,8 @@ var Router = exports.Router = /*#__PURE__*/function () {
     this.handleRouteChange(); // Initial load
     this.setupLinkListener(); // Add link click listener
   }
+
+  // Handle route changes and update DOM
   return _createClass(Router, [{
     key: "handleRouteChange",
     value: function handleRouteChange() {
@@ -618,8 +626,14 @@ var Router = exports.Router = /*#__PURE__*/function () {
         });
         var appElement = document.getElementById('app');
         if (appElement) {
-          appElement.innerHTML = ''; // Clear the current content
-          appElement.appendChild((0, _dom.render)(content)); // Render and append new content
+          // Clear the current content
+          while (appElement.firstChild) {
+            appElement.removeChild(appElement.firstChild);
+          }
+
+          // Render and append new content
+          var $newContent = (0, _dom.render)(content);
+          appElement.appendChild($newContent);
         } else {
           console.error("Root element with id 'app' not found.");
         }
@@ -803,7 +817,11 @@ var Store = /*#__PURE__*/function () {
 var initialState = {
   count: 0,
   todo: [],
-  fact: ""
+  fact: "",
+  showTestComponent: true,
+  textContent: "Hello",
+  editingIndex: null,
+  editedTodo: ""
 };
 
 // Create a store instance
@@ -884,6 +902,7 @@ exports.Div = Div;
 exports.Form = Form;
 exports.Input = Input;
 exports.Label = Label;
+exports.Modal = Modal;
 var _dom = require("./dom");
 function Input(_ref) {
   var id = _ref.id,
@@ -926,10 +945,89 @@ function Button(_ref2) {
     children: [children]
   });
 }
-function Label(_ref3) {
-  var forId = _ref3.forId,
-    children = _ref3.children,
-    style = _ref3.style;
+// Modal Component
+function Modal(_ref3) {
+  var isVisible = _ref3.isVisible,
+    title = _ref3.title,
+    content = _ref3.content,
+    onSave = _ref3.onSave,
+    onCancel = _ref3.onCancel;
+  if (!isVisible) {
+    return null; // Render nothing if the modal is not visible
+  }
+
+  // Modal Overlay
+  var overlay = (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        class: 'modal-overlay'
+      }
+    }
+  });
+
+  // Modal Content
+  var modalContent = (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        class: 'modal-content'
+      }
+    },
+    children: [(0, _dom.createElement)('h2', {
+      attrs: {
+        props: {
+          class: 'modal-title'
+        }
+      },
+      children: [title]
+    }), (0, _dom.createElement)('div', {
+      attrs: {
+        props: {
+          class: 'modal-body'
+        }
+      },
+      children: [content]
+    }), (0, _dom.createElement)('div', {
+      attrs: {
+        props: {
+          class: 'modal-footer'
+        }
+      },
+      children: [(0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            class: 'modal-save-button'
+          },
+          events: {
+            onClick: onSave
+          }
+        },
+        children: ['Save']
+      }), (0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            class: 'modal-cancel-button'
+          },
+          events: {
+            onClick: onCancel
+          }
+        },
+        children: ['Cancel']
+      })]
+    })]
+  });
+  return (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        class: 'modal-container'
+      }
+    },
+    children: [overlay, modalContent]
+  });
+}
+function Label(_ref4) {
+  var forId = _ref4.forId,
+    children = _ref4.children,
+    style = _ref4.style;
   return (0, _dom.createElement)('label', {
     attrs: {
       props: {
@@ -940,11 +1038,11 @@ function Label(_ref3) {
     children: [children]
   });
 }
-function Form(_ref4) {
-  var id = _ref4.id,
-    onSubmit = _ref4.onSubmit,
-    children = _ref4.children,
-    style = _ref4.style;
+function Form(_ref5) {
+  var id = _ref5.id,
+    onSubmit = _ref5.onSubmit,
+    children = _ref5.children,
+    style = _ref5.style;
   return (0, _dom.createElement)('form', {
     attrs: {
       props: {
@@ -958,10 +1056,10 @@ function Form(_ref4) {
     children: children
   });
 }
-function Div(_ref5) {
-  var id = _ref5.id,
-    children = _ref5.children,
-    style = _ref5.style;
+function Div(_ref6) {
+  var id = _ref6.id,
+    children = _ref6.children,
+    style = _ref6.style;
   return (0, _dom.createElement)('div', {
     attrs: {
       props: {
@@ -1089,6 +1187,9 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.App = App;
 exports.CatFactComponent = CatFactComponent;
+exports.TestComponent = TestComponent;
+exports.TestUnmount = TestUnmount;
+exports.TodoComponent = TodoComponent;
 var _dom = require("./core/dom");
 var _eventSystem = require("./core/eventSystem");
 var _router = require("./core/router");
@@ -1146,44 +1247,46 @@ console.log($app)
 
 function TodoComponent() {
   var _store$getState = _stateManager.store.getState(),
-    todo = _store$getState.todo;
-  var newTodo = '';
-  var editingIndex = null; // Track the index of the todo being edited
-  var editedTodo = ''; // Store the updated todo value during editing
+    todo = _store$getState.todo,
+    newTodo = _store$getState.newTodo,
+    editingIndex = _store$getState.editingIndex,
+    editedTodo = _store$getState.editedTodo;
+
+  // Local variables to handle input changes
+  var localNewTodo = newTodo;
+  var localEditedTodo = editedTodo;
 
   // Handle input change for new todo or edit mode
   var handleInputChange = function handleInputChange(event) {
+    var value = event.target.value;
     if (editingIndex !== null) {
-      editedTodo = event.target.value; // Update the todo being edited
+      localEditedTodo = value; // Update local variable for editing
     } else {
-      newTodo = event.target.value; // Handle new todo input
+      localNewTodo = value; // Update local variable for new todo
     }
   };
 
   // Handle form submission to add or edit a todo
   var handleSubmit = function handleSubmit(event) {
     event.preventDefault();
-    var _store$getState2 = _stateManager.store.getState(),
-      todo = _store$getState2.todo; // Get the updated todo list
-
     if (editingIndex !== null) {
       // Save the edited todo
       var updatedTodos = _toConsumableArray(todo);
-      updatedTodos[editingIndex] = editedTodo;
+      updatedTodos[editingIndex] = localEditedTodo;
       _stateManager.store.setState({
-        todo: updatedTodos
+        todo: updatedTodos,
+        editingIndex: null,
+        editedTodo: '',
+        newTodo: ''
       });
-      editingIndex = null; // Reset the editing state
-      editedTodo = ''; // Clear the edited todo field
-      (0, _eventSystem.renderApp)(); // Trigger re-render
-    } else if (newTodo.trim()) {
+    } else if (localNewTodo.trim()) {
       // Add new todo
       _stateManager.store.setState({
-        todo: [].concat(_toConsumableArray(todo), [newTodo])
+        todo: [].concat(_toConsumableArray(todo), [localNewTodo]),
+        newTodo: ''
       });
-      newTodo = ''; // Clear the input field for new todo
-      (0, _eventSystem.renderApp)(); // Trigger re-render
     }
+    (0, _eventSystem.renderApp)(); // Trigger re-render
   };
 
   // Handle item click to navigate
@@ -1212,8 +1315,10 @@ function TodoComponent() {
 
   // Handle editing a todo
   var handleEditTodo = function handleEditTodo(index) {
-    editingIndex = index; // Set the current todo as being edited
-    editedTodo = todo[index]; // Pre-fill the input with the current todo value
+    _stateManager.store.setState({
+      editingIndex: index,
+      editedTodo: todo[index]
+    });
     (0, _eventSystem.renderApp)(); // Trigger re-render to show the input field
   };
   return (0, _dom.createElement)('div', {
@@ -1248,7 +1353,7 @@ function TodoComponent() {
               attrs: {
                 props: {
                   type: 'text',
-                  value: editedTodo
+                  value: localEditedTodo
                 },
                 // Input for editing
                 events: {
@@ -1261,8 +1366,8 @@ function TodoComponent() {
                   class: 'save-button'
                 },
                 events: {
-                  onClick: handleSubmit // Save the edited value
-                }
+                  onClick: handleSubmit
+                } // Save the edited value
               },
               children: ['Save']
             }), (0, _dom.createElement)('button', {
@@ -1272,7 +1377,10 @@ function TodoComponent() {
                 },
                 events: {
                   onClick: function onClick() {
-                    editingIndex = null;
+                    _stateManager.store.setState({
+                      editingIndex: null,
+                      editedTodo: ''
+                    });
                     (0, _eventSystem.renderApp)(); // Cancel editing and re-render
                   }
                 }
@@ -1296,8 +1404,8 @@ function TodoComponent() {
                 events: {
                   onClick: function onClick() {
                     return handleItemClick(index + 1);
-                  } // Navigate to the item details
-                }
+                  }
+                } // Navigate to item details
               },
               children: [item]
             }),
@@ -1310,8 +1418,8 @@ function TodoComponent() {
                 events: {
                   onClick: function onClick() {
                     return handleEditTodo(index);
-                  } // Enable editing mode for this todo
-                }
+                  }
+                } // Enable editing mode for this todo
               },
               children: ['Edit']
             }),
@@ -1324,8 +1432,8 @@ function TodoComponent() {
                 events: {
                   onClick: function onClick() {
                     return handleDeleteTodo(index);
-                  } // Delete the todo
-                }
+                  }
+                } // Delete the todo
               },
               children: ['Delete']
             })]
@@ -1347,7 +1455,7 @@ function TodoComponent() {
             id: 'todo-input',
             type: 'text',
             placeholder: 'Enter new todo',
-            value: newTodo
+            value: localNewTodo
           },
           events: {
             onInput: handleInputChange
@@ -1402,9 +1510,8 @@ function ItemsComponent(_ref) {
   var path = _ref.path,
     queryParams = _ref.queryParams,
     hash = _ref.hash;
-  var _store$getState3 = _stateManager.store.getState(),
-    todo = _store$getState3.todo;
-  console.log("items");
+  var _store$getState2 = _stateManager.store.getState(),
+    todo = _store$getState2.todo;
   // Extract item ID from the path (e.g., /items/3)
   var itemId = parseInt(path.split('/')[2], 10); // URL format is /items/:id
 
@@ -1426,7 +1533,8 @@ var routes = {
   '/todo': TodoComponent,
   '/items/:id': ItemsComponent,
   '/404': NotFoundComponent,
-  '/cats': CatFactComponent
+  '/cats': CatFactComponent,
+  '/test': TestUnmount
 };
 
 // Initialize the router
@@ -1438,9 +1546,9 @@ function App(_ref2) {
   var path = _ref2.path,
     queryParams = _ref2.queryParams;
   // Get the current state from the store
-  var _store$getState4 = _stateManager.store.getState(),
-    count = _store$getState4.count,
-    todo = _store$getState4.todo;
+  var _store$getState3 = _stateManager.store.getState(),
+    count = _store$getState3.count,
+    todo = _store$getState3.todo;
 
   // Extract count from the query string if available
   var urlCount = queryParams.get('count') || count;
@@ -1479,6 +1587,12 @@ function App(_ref2) {
           return router.navigate('/cats');
         },
         children: 'Cats Facts'
+      }), (0, _component.Button)({
+        id: 'tst-button',
+        onClick: function onClick() {
+          return router.navigate('/test');
+        },
+        children: 'Test'
       })]
     }),
     // Main Content
@@ -1591,6 +1705,73 @@ function CatFactComponent() {
   });
 }
 
+//TEST 
+
+// TestComponent.js
+
+// LifecycleComponent.js
+// TestComponent.js
+
+// TestComponent.js
+function TestUnmount() {
+  // Get the current state from the store
+  var _store$getState4 = _stateManager.store.getState(),
+    textContent = _store$getState4.textContent;
+  console.log('Current text content:', textContent);
+
+  // Function to toggle text content
+  var handleToggle = function handleToggle() {
+    console.log('Toggle clicked');
+    // Update the state in the store
+    _stateManager.store.setState({
+      textContent: textContent === 'Hello World' ? 'Goodbye World' : 'Hello World'
+    });
+
+    // Trigger re-render to apply changes
+    (0, _eventSystem.renderApp)(); // Ensure this correctly re-renders the application
+  };
+  return (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        id: 'test-unmount'
+      }
+    },
+    children: [(0, _dom.createElement)('button', {
+      attrs: {
+        props: {
+          id: 'toggle-button'
+        },
+        events: {
+          onClick: handleToggle
+        }
+      },
+      children: ['Toggle Text']
+    }), (0, _dom.createElement)('div', {
+      attrs: {
+        props: {
+          id: 'text-node'
+        }
+      },
+      children: [textContent] // This will be a text node
+    })]
+  });
+}
+function TestComponent() {
+  // Initial text
+  return (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        id: 'test-component'
+      }
+    },
+    children: [(0, _dom.createElement)('h2', {
+      children: ['Test Component']
+    }), (0, _dom.createElement)('p', {
+      children: ['This is a test component.']
+    })]
+  });
+}
+
 //re-render on state update(for example new item added to todo list)
 _stateManager.store.subscribe(function () {
   (0, _eventSystem.renderApp)();
@@ -1624,7 +1805,7 @@ var parent = module.bundle.parent;
 if ((!parent || !parent.isParcelRequire) && typeof WebSocket !== 'undefined') {
   var hostname = "" || location.hostname;
   var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-  var ws = new WebSocket(protocol + '://' + hostname + ':' + "39261" + '/');
+  var ws = new WebSocket(protocol + '://' + hostname + ':' + "39621" + '/');
   ws.onmessage = function (event) {
     checkedAssets = {};
     assetsToAccept = [];
