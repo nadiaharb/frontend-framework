@@ -336,7 +336,7 @@ const routes = {
 export function App({ path, queryParams }) {
     // Get the current state from the store
     const { count, todo } = store.getState();
-
+    console.log(count)
     // Extract count from the query string if available
     const urlCount = queryParams.get('count') || count;
     

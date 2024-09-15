@@ -6,6 +6,7 @@ style the todo app
 
 
 add eslint???
+switch from parcel to rollup or webpack
 refactor
 publish framework??
 

@@ -727,6 +727,7 @@ var Router = exports.Router = /*#__PURE__*/function () {
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
+exports.Store = void 0;
 exports.initializeStore = initializeStore;
 exports.store = void 0;
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
@@ -744,7 +745,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
 //we have methods to getCurrent state, setState(update state),load from local storage and add to local storage
 //we also have subscribe and notify methods (so we can update changed data on the page)
 // Store.js
-var Store = /*#__PURE__*/function () {
+var Store = exports.Store = /*#__PURE__*/function () {
   function Store() {
     var initialState = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
     _classCallCheck(this, Store);
@@ -826,8 +827,17 @@ var Store = /*#__PURE__*/function () {
   }]);
 }(); // Function to reinitialize the store with a custom initial state
 function initializeStore(newInitialState) {
-  store.reinitialize(newInitialState); // Reinitialize the store
+  // Check if the state already exists in localStorage
+  var storedState = store.loadStateFromLocalStorage();
+
+  // If there is no stored state, reinitialize with the newInitialState
+  if (storedState === null) {
+    store.reinitialize(newInitialState); // Reinitialize the store
+  } else {
+    console.log("Using existing state from localStorage");
+  }
 }
+
 // Create a store instance with an empty initial state
 var store = exports.store = new Store({});
 
@@ -1716,7 +1726,7 @@ function App(_ref2) {
   var _store$getState3 = _stateManager.store.getState(),
     count = _store$getState3.count,
     todo = _store$getState3.todo;
-
+  console.log(count);
   // Extract count from the query string if available
   var urlCount = queryParams.get('count') || count;
   return (0, _dom.createElement)('div', {
@@ -1982,7 +1992,7 @@ var parent = module.bundle.parent;
 if ((!parent || !parent.isParcelRequire) && typeof WebSocket !== 'undefined') {
   var hostname = "" || location.hostname;
   var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-  var ws = new WebSocket(protocol + '://' + hostname + ':' + "40203" + '/');
+  var ws = new WebSocket(protocol + '://' + hostname + ':' + "36043" + '/');
   ws.onmessage = function (event) {
     checkedAssets = {};
     assetsToAccept = [];

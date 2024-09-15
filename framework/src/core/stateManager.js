@@ -5,74 +5,86 @@
 //we have methods to getCurrent state, setState(update state),load from local storage and add to local storage
 //we also have subscribe and notify methods (so we can update changed data on the page)
 // Store.js
-class Store {
-  constructor(initialState = {}) {
+export class Store {
+    constructor(initialState = {}) {
+        
       // Load state from localStorage if it exists, otherwise use the initialState
       const storedState = this.loadStateFromLocalStorage();
       this.state = storedState ? storedState : initialState;
+      
       this.listeners = [];
-  }
-
-  // To get the state
-  getState() {
+    }
+  
+    // To get the state
+    getState() {
       return this.state;
-  }
-
-  // To update the state
-  setState(newState) {
+    }
+  
+    // To update the state
+    setState(newState) {
       this.state = { ...this.state, ...newState };
       this.saveStateToLocalStorage(); // Save the updated state to localStorage
       this.notify(); // Notify listeners that the state has changed
-  }
-
-  // To add listeners for state changes
-  subscribe(listener) {
+    }
+  
+    // To add listeners for state changes
+    subscribe(listener) {
       this.listeners.push(listener);
-  }
-
-  // Notify listeners when the state changes
-  notify() {
+    }
+  
+    // Notify listeners when the state changes
+    notify() {
       this.listeners.forEach(listener => listener(this.state));
-  }
-
-  // Save the current state to localStorage
-  saveStateToLocalStorage() {
+    }
+  
+    // Save the current state to localStorage
+    saveStateToLocalStorage() {
       try {
-          const serializedState = JSON.stringify(this.state);
-          localStorage.setItem('appState', serializedState);
+        const serializedState = JSON.stringify(this.state);
+        localStorage.setItem('appState', serializedState);
       } catch (error) {
-          console.error('Error saving state to localStorage:', error);
+        console.error('Error saving state to localStorage:', error);
       }
-  }
-
-  // Load the state from localStorage
-  loadStateFromLocalStorage() {
+    }
+  
+    // Load the state from localStorage
+    loadStateFromLocalStorage() {
       try {
-          const serializedState = localStorage.getItem('appState');
-          if (serializedState === null) {
-              return undefined; // No saved state, use initial state
-          }
-          return JSON.parse(serializedState); // Parse the saved state from localStorage
+        const serializedState = localStorage.getItem('appState');
+        if (serializedState === null) {
+          return undefined; // No saved state, use initial state
+        }
+        return JSON.parse(serializedState); // Parse the saved state from localStorage
       } catch (error) {
-          console.error('Error loading state from localStorage:', error);
-          return undefined; // In case of error, fall back to initial state
+        console.error('Error loading state from localStorage:', error);
+        return undefined; // In case of error, fall back to initial state
       }
-  }
-
-  // Method to reinitialize the store with a new initial state
-  reinitialize(newInitialState) {
+    }
+  
+    // Method to reinitialize the store with a new initial state
+    reinitialize(newInitialState) {
       this.state = { ...newInitialState };
       this.saveStateToLocalStorage(); // Save the new state to localStorage
       this.notify(); // Notify listeners that the state has changed
+    }
   }
-}
-
+  
 // Function to reinitialize the store with a custom initial state
 export function initializeStore(newInitialState) {
-  store.reinitialize(newInitialState); // Reinitialize the store
-}
-// Create a store instance with an empty initial state
-export const store = new Store({});
+    // Check if the state already exists in localStorage
+    const storedState = store.loadStateFromLocalStorage();
+    
+    // If there is no stored state, reinitialize with the newInitialState
+    if (storedState === null) {
+      store.reinitialize(newInitialState); // Reinitialize the store
+    } else {
+      console.log("Using existing state from localStorage");
+    }
+  }
+  
+  
+  // Create a store instance with an empty initial state
+  export const store = new Store({});
 
 
 
