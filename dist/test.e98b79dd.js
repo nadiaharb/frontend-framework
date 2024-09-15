@@ -727,6 +727,7 @@ var Router = exports.Router = /*#__PURE__*/function () {
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
+exports.initializeStore = initializeStore;
 exports.store = void 0;
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
@@ -742,6 +743,7 @@ function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e 
 //u can find the sate in browser dev console>>Application>>Local Storage(appState)
 //we have methods to getCurrent state, setState(update state),load from local storage and add to local storage
 //we also have subscribe and notify methods (so we can update changed data on the page)
+// Store.js
 var Store = /*#__PURE__*/function () {
   function Store() {
     var initialState = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
@@ -812,20 +814,22 @@ var Store = /*#__PURE__*/function () {
         return undefined; // In case of error, fall back to initial state
       }
     }
-  }]);
-}(); // Root component
-var initialState = {
-  count: 0,
-  todo: [],
-  fact: "",
-  showTestComponent: true,
-  textContent: "Hello",
-  editingIndex: null,
-  editedTodo: ""
-};
 
-// Create a store instance
-var store = exports.store = new Store(initialState);
+    // Method to reinitialize the store with a new initial state
+  }, {
+    key: "reinitialize",
+    value: function reinitialize(newInitialState) {
+      this.state = _objectSpread({}, newInitialState);
+      this.saveStateToLocalStorage(); // Save the new state to localStorage
+      this.notify(); // Notify listeners that the state has changed
+    }
+  }]);
+}(); // Function to reinitialize the store with a custom initial state
+function initializeStore(newInitialState) {
+  store.reinitialize(newInitialState); // Reinitialize the store
+}
+// Create a store instance with an empty initial state
+var store = exports.store = new Store({});
 
 // Initialize and render the app
 //renderApp();
@@ -1178,7 +1182,88 @@ var HttpClient = exports.HttpClient = /*#__PURE__*/function () {
     }() // You can add PUT, DELETE methods here
   }]);
 }();
-},{}],"test.js":[function(require,module,exports) {
+},{}],"core/lazydrop.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.LazyDropdown = LazyDropdown;
+var _stateManager = require("./stateManager");
+var _dom = require("./dom");
+function LazyDropdown(_ref) {
+  var options = _ref.options,
+    _ref$visibleOptions = _ref.visibleOptions,
+    visibleOptions = _ref$visibleOptions === void 0 ? 20 : _ref$visibleOptions;
+  // Get the current state from the store
+  var _store$getState = _stateManager.store.getState(),
+    startIndex = _store$getState.startIndex,
+    endIndex = _store$getState.endIndex;
+
+  // Handle the scroll event to load more options dynamically
+  var handleScroll = function handleScroll(event) {
+    var dropdown = event.target;
+    var scrollPosition = dropdown.scrollTop;
+    var dropdownHeight = dropdown.clientHeight;
+    var totalHeight = dropdown.scrollHeight;
+
+    // Check if the user has scrolled to the bottom
+    if (scrollPosition + dropdownHeight >= totalHeight) {
+      var newEndIndex = Math.min(endIndex + visibleOptions, options.length);
+      var newStartIndex = Math.max(0, newEndIndex - visibleOptions);
+      if (newEndIndex > endIndex) {
+        // Update the indices in the global store
+        _stateManager.store.setState({
+          startIndex: newStartIndex,
+          endIndex: newEndIndex
+        });
+        // Trigger re-render after updating the state
+        renderApp();
+      }
+    }
+
+    // Check if the user has scrolled to the top
+    if (scrollPosition === 0) {
+      var _newStartIndex = Math.max(startIndex - visibleOptions, 0);
+      var _newEndIndex = Math.min(_newStartIndex + visibleOptions, options.length);
+      if (_newStartIndex < startIndex) {
+        // Update the indices in the global store
+        _stateManager.store.setState({
+          startIndex: _newStartIndex,
+          endIndex: _newEndIndex
+        });
+        // Trigger re-render after updating the state
+        renderApp();
+      }
+    }
+  };
+
+  // Render the visible subset of options from the store
+  var visibleOptionsList = options.slice(startIndex, endIndex);
+  return (0, _dom.createElement)('div', {
+    attrs: {
+      props: {
+        class: 'lazy-dropdown',
+        style: 'height: 200px; overflow-y: auto; border: 1px solid #ccc;' // Apply styles directly in the props attribute
+      },
+      events: {
+        onScroll: handleScroll
+      } // Attach the scroll handler
+    },
+    children: visibleOptionsList.map(function (option) {
+      return (0, _dom.createElement)('div', {
+        attrs: {
+          props: {
+            class: 'dropdown-option',
+            style: 'padding: 5px;' // Apply styles directly in the props attribute
+          }
+        },
+        children: [option]
+      });
+    })
+  });
+}
+},{"./stateManager":"core/stateManager.js","./dom":"core/dom.js"}],"test.js":[function(require,module,exports) {
 var define;
 "use strict";
 
@@ -1196,6 +1281,7 @@ var _router = require("./core/router");
 var _stateManager = require("./core/stateManager");
 var _component = require("./core/component");
 var _httpClient = require("./core/httpClient");
+var _lazydrop = require("./core/lazydrop");
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
 function _regeneratorRuntime() { "use strict"; /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/facebook/regenerator/blob/main/LICENSE */ _regeneratorRuntime = function _regeneratorRuntime() { return e; }; var t, e = {}, r = Object.prototype, n = r.hasOwnProperty, o = Object.defineProperty || function (t, e, r) { t[e] = r.value; }, i = "function" == typeof Symbol ? Symbol : {}, a = i.iterator || "@@iterator", c = i.asyncIterator || "@@asyncIterator", u = i.toStringTag || "@@toStringTag"; function define(t, e, r) { return Object.defineProperty(t, e, { value: r, enumerable: !0, configurable: !0, writable: !0 }), t[e]; } try { define({}, ""); } catch (t) { define = function define(t, e, r) { return t[e] = r; }; } function wrap(t, e, r, n) { var i = e && e.prototype instanceof Generator ? e : Generator, a = Object.create(i.prototype), c = new Context(n || []); return o(a, "_invoke", { value: makeInvokeMethod(t, r, c) }), a; } function tryCatch(t, e, r) { try { return { type: "normal", arg: t.call(e, r) }; } catch (t) { return { type: "throw", arg: t }; } } e.wrap = wrap; var h = "suspendedStart", l = "suspendedYield", f = "executing", s = "completed", y = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} var p = {}; define(p, a, function () { return this; }); var d = Object.getPrototypeOf, v = d && d(d(values([]))); v && v !== r && n.call(v, a) && (p = v); var g = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(p); function defineIteratorMethods(t) { ["next", "throw", "return"].forEach(function (e) { define(t, e, function (t) { return this._invoke(e, t); }); }); } function AsyncIterator(t, e) { function invoke(r, o, i, a) { var c = tryCatch(t[r], t, o); if ("throw" !== c.type) { var u = c.arg, h = u.value; return h && "object" == _typeof(h) && n.call(h, "__await") ? e.resolve(h.__await).then(function (t) { invoke("next", t, i, a); }, function (t) { invoke("throw", t, i, a); }) : e.resolve(h).then(function (t) { u.value = t, i(u); }, function (t) { return invoke("throw", t, i, a); }); } a(c.arg); } var r; o(this, "_invoke", { value: function value(t, n) { function callInvokeWithMethodAndArg() { return new e(function (e, r) { invoke(t, n, e, r); }); } return r = r ? r.then(callInvokeWithMethodAndArg, callInvokeWithMethodAndArg) : callInvokeWithMethodAndArg(); } }); } function makeInvokeMethod(e, r, n) { var o = h; return function (i, a) { if (o === f) throw Error("Generator is already running"); if (o === s) { if ("throw" === i) throw a; return { value: t, done: !0 }; } for (n.method = i, n.arg = a;;) { var c = n.delegate; if (c) { var u = maybeInvokeDelegate(c, n); if (u) { if (u === y) continue; return u; } } if ("next" === n.method) n.sent = n._sent = n.arg;else if ("throw" === n.method) { if (o === h) throw o = s, n.arg; n.dispatchException(n.arg); } else "return" === n.method && n.abrupt("return", n.arg); o = f; var p = tryCatch(e, r, n); if ("normal" === p.type) { if (o = n.done ? s : l, p.arg === y) continue; return { value: p.arg, done: n.done }; } "throw" === p.type && (o = s, n.method = "throw", n.arg = p.arg); } }; } function maybeInvokeDelegate(e, r) { var n = r.method, o = e.iterator[n]; if (o === t) return r.delegate = null, "throw" === n && e.iterator.return && (r.method = "return", r.arg = t, maybeInvokeDelegate(e, r), "throw" === r.method) || "return" !== n && (r.method = "throw", r.arg = new TypeError("The iterator does not provide a '" + n + "' method")), y; var i = tryCatch(o, e.iterator, r.arg); if ("throw" === i.type) return r.method = "throw", r.arg = i.arg, r.delegate = null, y; var a = i.arg; return a ? a.done ? (r[e.resultName] = a.value, r.next = e.nextLoc, "return" !== r.method && (r.method = "next", r.arg = t), r.delegate = null, y) : a : (r.method = "throw", r.arg = new TypeError("iterator result is not an object"), r.delegate = null, y); } function pushTryEntry(t) { var e = { tryLoc: t[0] }; 1 in t && (e.catchLoc = t[1]), 2 in t && (e.finallyLoc = t[2], e.afterLoc = t[3]), this.tryEntries.push(e); } function resetTryEntry(t) { var e = t.completion || {}; e.type = "normal", delete e.arg, t.completion = e; } function Context(t) { this.tryEntries = [{ tryLoc: "root" }], t.forEach(pushTryEntry, this), this.reset(!0); } function values(e) { if (e || "" === e) { var r = e[a]; if (r) return r.call(e); if ("function" == typeof e.next) return e; if (!isNaN(e.length)) { var o = -1, i = function next() { for (; ++o < e.length;) if (n.call(e, o)) return next.value = e[o], next.done = !1, next; return next.value = t, next.done = !0, next; }; return i.next = i; } } throw new TypeError(_typeof(e) + " is not iterable"); } return GeneratorFunction.prototype = GeneratorFunctionPrototype, o(g, "constructor", { value: GeneratorFunctionPrototype, configurable: !0 }), o(GeneratorFunctionPrototype, "constructor", { value: GeneratorFunction, configurable: !0 }), GeneratorFunction.displayName = define(GeneratorFunctionPrototype, u, "GeneratorFunction"), e.isGeneratorFunction = function (t) { var e = "function" == typeof t && t.constructor; return !!e && (e === GeneratorFunction || "GeneratorFunction" === (e.displayName || e.name)); }, e.mark = function (t) { return Object.setPrototypeOf ? Object.setPrototypeOf(t, GeneratorFunctionPrototype) : (t.__proto__ = GeneratorFunctionPrototype, define(t, u, "GeneratorFunction")), t.prototype = Object.create(g), t; }, e.awrap = function (t) { return { __await: t }; }, defineIteratorMethods(AsyncIterator.prototype), define(AsyncIterator.prototype, c, function () { return this; }), e.AsyncIterator = AsyncIterator, e.async = function (t, r, n, o, i) { void 0 === i && (i = Promise); var a = new AsyncIterator(wrap(t, r, n, o), i); return e.isGeneratorFunction(r) ? a : a.next().then(function (t) { return t.done ? t.value : a.next(); }); }, defineIteratorMethods(g), define(g, u, "Generator"), define(g, a, function () { return this; }), define(g, "toString", function () { return "[object Generator]"; }), e.keys = function (t) { var e = Object(t), r = []; for (var n in e) r.push(n); return r.reverse(), function next() { for (; r.length;) { var t = r.pop(); if (t in e) return next.value = t, next.done = !1, next; } return next.done = !0, next; }; }, e.values = values, Context.prototype = { constructor: Context, reset: function reset(e) { if (this.prev = 0, this.next = 0, this.sent = this._sent = t, this.done = !1, this.delegate = null, this.method = "next", this.arg = t, this.tryEntries.forEach(resetTryEntry), !e) for (var r in this) "t" === r.charAt(0) && n.call(this, r) && !isNaN(+r.slice(1)) && (this[r] = t); }, stop: function stop() { this.done = !0; var t = this.tryEntries[0].completion; if ("throw" === t.type) throw t.arg; return this.rval; }, dispatchException: function dispatchException(e) { if (this.done) throw e; var r = this; function handle(n, o) { return a.type = "throw", a.arg = e, r.next = n, o && (r.method = "next", r.arg = t), !!o; } for (var o = this.tryEntries.length - 1; o >= 0; --o) { var i = this.tryEntries[o], a = i.completion; if ("root" === i.tryLoc) return handle("end"); if (i.tryLoc <= this.prev) { var c = n.call(i, "catchLoc"), u = n.call(i, "finallyLoc"); if (c && u) { if (this.prev < i.catchLoc) return handle(i.catchLoc, !0); if (this.prev < i.finallyLoc) return handle(i.finallyLoc); } else if (c) { if (this.prev < i.catchLoc) return handle(i.catchLoc, !0); } else { if (!u) throw Error("try statement without catch or finally"); if (this.prev < i.finallyLoc) return handle(i.finallyLoc); } } } }, abrupt: function abrupt(t, e) { for (var r = this.tryEntries.length - 1; r >= 0; --r) { var o = this.tryEntries[r]; if (o.tryLoc <= this.prev && n.call(o, "finallyLoc") && this.prev < o.finallyLoc) { var i = o; break; } } i && ("break" === t || "continue" === t) && i.tryLoc <= e && e <= i.finallyLoc && (i = null); var a = i ? i.completion : {}; return a.type = t, a.arg = e, i ? (this.method = "next", this.next = i.finallyLoc, y) : this.complete(a); }, complete: function complete(t, e) { if ("throw" === t.type) throw t.arg; return "break" === t.type || "continue" === t.type ? this.next = t.arg : "return" === t.type ? (this.rval = this.arg = t.arg, this.method = "return", this.next = "end") : "normal" === t.type && e && (this.next = e), y; }, finish: function finish(t) { for (var e = this.tryEntries.length - 1; e >= 0; --e) { var r = this.tryEntries[e]; if (r.finallyLoc === t) return this.complete(r.completion, r.afterLoc), resetTryEntry(r), y; } }, catch: function _catch(t) { for (var e = this.tryEntries.length - 1; e >= 0; --e) { var r = this.tryEntries[e]; if (r.tryLoc === t) { var n = r.completion; if ("throw" === n.type) { var o = n.arg; resetTryEntry(r); } return o; } } throw Error("illegal catch attempt"); }, delegateYield: function delegateYield(e, r, n) { return this.delegate = { iterator: values(e), resultName: r, nextLoc: n }, "next" === this.method && (this.arg = t), y; } }, e; }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
@@ -1244,7 +1330,19 @@ console.log($app)
 
 //CODE BY USER OF FRAMEWORK 
 // TODO PAGE
-
+//it like useState in React //those values will be saved in local storage
+var initialState = {
+  count: 0,
+  todo: [],
+  fact: "",
+  showTestComponent: true,
+  textContent: "Hello",
+  editingIndex: null,
+  editedTodo: "",
+  startIndex: 0,
+  endIndex: 20
+};
+(0, _stateManager.initializeStore)(initialState);
 function TodoComponent() {
   var _store$getState = _stateManager.store.getState(),
     todo = _store$getState.todo,
@@ -1507,22 +1605,91 @@ function NotFoundComponent() {
 
 //page to test dynamic urls(/items/:id)
 function ItemsComponent(_ref) {
-  var path = _ref.path,
-    queryParams = _ref.queryParams,
-    hash = _ref.hash;
+  var path = _ref.path;
   var _store$getState2 = _stateManager.store.getState(),
     todo = _store$getState2.todo;
   // Extract item ID from the path (e.g., /items/3)
   var itemId = parseInt(path.split('/')[2], 10); // URL format is /items/:id
 
   // Find the todo item based on itemId
-  var selectedTodo = todo[itemId - 1]; //get todo item  index
+  var selectedTodo = todo[itemId - 1]; // get todo item by index
 
+  // Local state to manage editing
+  var localEditedTodo = selectedTodo;
+
+  // Handle input change for editing
+  var handleInputChange = function handleInputChange(event) {
+    localEditedTodo = event.target.value;
+  };
+
+  // Handle saving the edited todo
+  var handleSave = function handleSave() {
+    if (localEditedTodo.trim()) {
+      var updatedTodos = _toConsumableArray(todo);
+      updatedTodos[itemId - 1] = localEditedTodo; // Update the specific todo
+      _stateManager.store.setState({
+        todo: updatedTodos
+      });
+      (0, _eventSystem.renderApp)(); // Re-render after saving
+    }
+  };
+
+  // Handle deleting the todo and navigate back to the main todo list
+  var handleDelete = function handleDelete() {
+    var updatedTodos = todo.filter(function (_, index) {
+      return index !== itemId - 1;
+    }); // Remove the selected todo
+    _stateManager.store.setState({
+      todo: updatedTodos
+    });
+    (0, _eventSystem.renderApp)(); // Re-render after deleting
+
+    // Navigate back to the main todo list
+    router.navigate('/todo'); // Assuming your main todo component is at /todos
+  };
   return (0, _dom.createElement)('div', {
     children: [(0, _dom.createElement)('h2', {
-      children: ["Item ".concat(itemId)]
+      children: ["Todo Item"]
     }), (0, _dom.createElement)('p', {
       children: ["Todo: ".concat(selectedTodo || 'No item found')]
+    }), selectedTodo && (0, _dom.createElement)('div', {
+      children: [
+      // Input field to edit the todo
+      (0, _dom.createElement)('input', {
+        attrs: {
+          props: {
+            type: 'text',
+            value: localEditedTodo
+          },
+          events: {
+            onInput: handleInputChange
+          }
+        }
+      }),
+      // Save button to save the edited todo
+      (0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            class: 'save-button'
+          },
+          events: {
+            onClick: handleSave
+          }
+        },
+        children: ['Save']
+      }),
+      // Delete button to delete the todo
+      (0, _dom.createElement)('button', {
+        attrs: {
+          props: {
+            class: 'delete-button'
+          },
+          events: {
+            onClick: handleDelete
+          }
+        },
+        children: ['Delete']
+      })]
     })]
   });
 }
@@ -1534,7 +1701,7 @@ var routes = {
   '/items/:id': ItemsComponent,
   '/404': NotFoundComponent,
   '/cats': CatFactComponent,
-  '/test': TestUnmount
+  '/test': TestComponent
 };
 
 // Initialize the router
@@ -1757,7 +1924,13 @@ function TestUnmount() {
   });
 }
 function TestComponent() {
-  // Initial text
+  // Example array of 10k items
+  var largeOptionsArray = Array.from({
+    length: 10000
+  }, function (_, i) {
+    return "Option ".concat(i + 1);
+  });
+  console.log(largeOptionsArray, "large");
   return (0, _dom.createElement)('div', {
     attrs: {
       props: {
@@ -1768,6 +1941,10 @@ function TestComponent() {
       children: ['Test Component']
     }), (0, _dom.createElement)('p', {
       children: ['This is a test component.']
+    }),
+    // Integrate LazyDropdown here
+    (0, _lazydrop.LazyDropdown)({
+      options: largeOptionsArray
     })]
   });
 }
@@ -1780,7 +1957,7 @@ _stateManager.store.subscribe(function () {
 });
 // Trigger the first render
 (0, _eventSystem.renderApp)();
-},{"./core/dom":"core/dom.js","./core/eventSystem":"core/eventSystem.js","./core/router":"core/router.js","./core/stateManager":"core/stateManager.js","./core/component":"core/component.js","./core/httpClient":"core/httpClient.js"}],"../node_modules/parcel-bundler/src/builtins/hmr-runtime.js":[function(require,module,exports) {
+},{"./core/dom":"core/dom.js","./core/eventSystem":"core/eventSystem.js","./core/router":"core/router.js","./core/stateManager":"core/stateManager.js","./core/component":"core/component.js","./core/httpClient":"core/httpClient.js","./core/lazydrop":"core/lazydrop.js"}],"../node_modules/parcel-bundler/src/builtins/hmr-runtime.js":[function(require,module,exports) {
 var global = arguments[3];
 var OVERLAY_ID = '__parcel__error__overlay__';
 var OldModule = module.bundle.Module;
@@ -1805,7 +1982,7 @@ var parent = module.bundle.parent;
 if ((!parent || !parent.isParcelRequire) && typeof WebSocket !== 'undefined') {
   var hostname = "" || location.hostname;
   var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-  var ws = new WebSocket(protocol + '://' + hostname + ':' + "39621" + '/');
+  var ws = new WebSocket(protocol + '://' + hostname + ':' + "40203" + '/');
   ws.onmessage = function (event) {
     checkedAssets = {};
     assetsToAccept = [];

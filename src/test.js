@@ -5,9 +5,10 @@ import { diff } from "./core/dom"
 import { renderApp } from "./core/eventSystem"
 import { Router } from "./core/router"
 import {store} from "./core/stateManager"
+import { initializeStore } from "./core/stateManager"
 import { Button } from "./core/component"
 import { HttpClient } from "./core/httpClient"
-
+import { LazyDropdown } from "./core/lazydrop"
 ////TEST APP TODO AND COUNTER
 /*
 const createVApp=(count)=>createElement('div', {
@@ -46,6 +47,19 @@ console.log($app)
 
 //CODE BY USER OF FRAMEWORK 
 // TODO PAGE
+//it like useState in React //those values will be saved in local storage
+let initialState = { 
+    count: 0, todo: [], 
+    fact:"",
+    showTestComponent:true,
+    textContent:"Hello", 
+    editingIndex:null, 
+    editedTodo: "", 
+    startIndex:0, 
+    endIndex:20
+};
+initializeStore(initialState);
+
 
 export function TodoComponent() {
     const { todo, newTodo, editingIndex, editedTodo } = store.getState();
@@ -226,25 +240,81 @@ function NotFoundComponent() {
 }
 
 //page to test dynamic urls(/items/:id)
-function ItemsComponent({ path, queryParams, hash }) {
+function ItemsComponent({ path }) {
     const { todo } = store.getState();
     // Extract item ID from the path (e.g., /items/3)
     const itemId = parseInt(path.split('/')[2], 10); // URL format is /items/:id
 
     // Find the todo item based on itemId
-    const selectedTodo = todo[itemId - 1]; //get todo item  index
+    const selectedTodo = todo[itemId - 1]; // get todo item by index
+
+    // Local state to manage editing
+    let localEditedTodo = selectedTodo;
+
+    // Handle input change for editing
+    const handleInputChange = (event) => {
+        localEditedTodo = event.target.value;
+    };
+
+    // Handle saving the edited todo
+    const handleSave = () => {
+        if (localEditedTodo.trim()) {
+            const updatedTodos = [...todo];
+            updatedTodos[itemId - 1] = localEditedTodo; // Update the specific todo
+            store.setState({ todo: updatedTodos });
+            renderApp(); // Re-render after saving
+        }
+    };
+
+    // Handle deleting the todo and navigate back to the main todo list
+    const handleDelete = () => {
+        const updatedTodos = todo.filter((_, index) => index !== itemId - 1); // Remove the selected todo
+        store.setState({ todo: updatedTodos });
+        renderApp(); // Re-render after deleting
+
+        // Navigate back to the main todo list
+        router.navigate('/todo'); // Assuming your main todo component is at /todos
+    };
 
     return createElement('div', {
         children: [
             createElement('h2', {
-                children: [`Item ${itemId}`]
+                children: [`Todo Item`]
             }),
             createElement('p', {
                 children: [`Todo: ${selectedTodo || 'No item found'}`]
+            }),
+            selectedTodo && createElement('div', {
+                children: [
+                    // Input field to edit the todo
+                    createElement('input', {
+                        attrs: {
+                            props: { type: 'text', value: localEditedTodo },
+                            events: { onInput: handleInputChange }
+                        }
+                    }),
+                    // Save button to save the edited todo
+                    createElement('button', {
+                        attrs: {
+                            props: { class: 'save-button' },
+                            events: { onClick: handleSave }
+                        },
+                        children: ['Save']
+                    }),
+                    // Delete button to delete the todo
+                    createElement('button', {
+                        attrs: {
+                            props: { class: 'delete-button' },
+                            events: { onClick: handleDelete }
+                        },
+                        children: ['Delete']
+                    })
+                ]
             })
         ]
     });
 }
+
 
 
 
@@ -255,7 +325,7 @@ const routes = {
     '/items/:id': ItemsComponent,
     '/404': NotFoundComponent,
     '/cats': CatFactComponent,
-    '/test':TestUnmount,
+    '/test':TestComponent,
   };
   
   // Initialize the router
@@ -426,15 +496,21 @@ export function TestUnmount() {
     });
 }
 export function TestComponent() {
-    // Initial text
+    // Example array of 10k items
+    const largeOptionsArray = Array.from({ length: 10000 }, (_, i) => `Option ${i + 1}`);
+     console.log(largeOptionsArray, "large")
     return createElement('div', {
         attrs: { props: { id: 'test-component' } },
         children: [
             createElement('h2', { children: ['Test Component'] }),
-            createElement('p', { children: ['This is a test component.'] })
+            createElement('p', { children: ['This is a test component.'] }),
+            
+            // Integrate LazyDropdown here
+            LazyDropdown({ options: largeOptionsArray })
         ]
     });
 }
+
 
 
 //re-render on state update(for example new item added to todo list)
