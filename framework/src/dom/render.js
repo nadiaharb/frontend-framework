@@ -1,0 +1,57 @@
+
+//here we call renderElem if node type is element, 
+//and if its type text we just return real DOM of that type
+//There are 4 node types but i used only 2. We can add all of them if needed.
+export function render(vNode) {
+    // Handle null or undefined virtual nodes
+    if (vNode === null || vNode === undefined) {
+        return document.createTextNode(''); // Return an empty text node for null/undefined
+    }
+
+    // Handle text nodes (strings)
+    if (typeof vNode === 'string') {
+        return document.createTextNode(vNode);
+    }
+
+    // Handle normal virtual DOM elements
+    return renderElem(vNode);
+}
+
+
+//creates and returns a real DOM element based on the provided virtual DOM description
+//so we can see it on the page.(virtual DOM we can for example console.log but it never rendered on page)
+//so this function will return a real DOM based on provided virtual one
+export function renderElem({ tagName, attrs = {}, children = [] }) {
+    if (!tagName) return document.createTextNode(''); // Handle case where tagName is missing
+
+    const $el = document.createElement(tagName);
+
+    // Separate attributes into props and events
+    const { props = {}, events = {} } = attrs;
+
+    // Set properties and attributes (props)
+    for (const [key, value] of Object.entries(props)) {
+        if (key in $el) {
+            $el[key] = value;
+        } else {
+            $el.setAttribute(key, value);
+        }
+    }
+
+    // Set event listeners (events)
+    for (const [key, value] of Object.entries(events)) {
+        if (key.startsWith('on')) {
+            $el.addEventListener(key.substring(2).toLowerCase(), value);
+        } else {
+            $el.setAttribute(key, value);
+        }
+    }
+
+    // Set children
+    for (const child of children) {
+        const $child = render(child);
+        $el.appendChild($child);
+    }
+
+    return $el;
+}

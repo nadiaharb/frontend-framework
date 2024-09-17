@@ -1,4 +1,4 @@
-import { render } from "./dom";
+import { render } from "../dom/render";
 
 
 //manages client-side routing in a single-page application.
