@@ -153,3 +153,458 @@ Features and Code Examples
 `LazyDropdown({
     options: ['Option 1', 'Option 2', 'Option 3']
 });`
+
+
+**Building Applications with framework: Best Practices**
+====================================================================
+
+Welcome to the official guide for building applications with framework! This guide provides best practices for developers to follow when using the framework. These practices ensure your app is efficient, scalable, and easy to maintain.
+
+### **1\. Organize Code for Scalability**
+
+When building large applications, organizing your code is key. Structure your project in a way that separates concerns, making it easier to manage and scale.
+
+**Suggested Project Structure:**
+
+
+`/src
+  /components   # Reusable components (e.g., Button, Input)
+  /pages        # Page-level components (e.g., TodoComponent, HomePage)
+  /store        # State management files (if the framework uses a store)
+  /services     # API handlers or utility functions (e.g., HttpClient)
+  /core         # Core framework logic like routing, rendering
+  /assets       # Static assets like images, fonts, etc.`
+
+-   **Components** should be reusable and stateless wherever possible.
+-   **Page Components** (e.g., `TodoComponent`, `HomePage`) handle layout and high-level logic, while child components (like buttons and forms) should handle specific tasks.
+
+### **2\. Manage Global State Efficiently**
+
+Framework provides a global store to manage application state. Be mindful of how state updates are handled to avoid unnecessary re-renders and performance issues.
+
+**Best Practices for State Management:**
+
+-   **Minimize State Updates:** Only update the state when absolutely necessary. Frequent updates can lead to unnecessary re-renders.
+-   **Immutable Updates:** Ensure that you update the state immutably to avoid unwanted side effects. For example, use array methods like `.map()` or `.filter()` rather than directly modifying state arrays.
+-   **Selective Re-Renders:** Subscribe to specific slices of the state when rendering components. Avoid re-rendering the entire app on every state change.
+
+**Example:**
+
+`store.subscribe(() => {
+  const { todo } = store.getState();
+  // Re-render only the Todo component when the todo list changes
+  if (todo !== previousState.todo) {
+    renderTodoComponent();
+  }
+});`
+
+### **3\. Component Design and Reusability**
+
+Design components to be reusable and flexible. This allows you to maintain consistency across your app and reduces duplication.
+
+**Component Design Guidelines:**
+
+-   **Props-Driven:** Components should accept `props` to dynamically change their behavior or appearance. This helps make them adaptable.
+-   **Stateless Components:** When possible, make components stateless. They should only focus on rendering UI and rely on external props or global state for their data.
+-   **Event Handling:** Delegate event handling logic to the parent components where possible. For instance, a button component should call a passed-in event handler rather than handling the logic directly inside it.
+
+**Example Reusable Button Component:**
+
+`function Button({ id, onClick, children }) {
+  return createElement('button', {
+    attrs: {
+      props: { id, class: 'btn' },
+      events: { onClick }
+    },
+    children: [children]
+  });
+}`
+
+
+### **4\. Optimize Routing for Performance**
+
+Framework's router provides a way to map routes to specific components. To keep routing efficient and user-friendly:
+
+-   **Use Lazy Loading for Routes:** Load components dynamically only when they are needed. This reduces the initial load time and makes the app feel faster.
+-   **404 Handling:** Always include a `NotFoundComponent` to handle invalid routes. This improves the user experience and ensures the app behaves gracefully when navigating to non-existent pages.
+
+**Example Router Setup:**
+
+`const routes = {
+  '/': HomePage,
+  '/todo': TodoComponent,
+  '/items/:id': ItemsComponent,
+  '/404': NotFoundComponent
+};
+
+const router = new Router(routes);`
+
+### **5\. Lazy Loading and Virtualization for Large Lists**
+
+Rendering large datasets can be a performance bottleneck. When working with large lists (e.g., a dropdown with thousands of options), use lazy loading or virtualization to load only visible items.
+
+**Lazy Loading Example:**
+
+`function LazyDropdown({ options, startIndex = 0, endIndex = 20 }) {
+  const visibleOptions = options.slice(startIndex, endIndex);
+
+  const loadMore = () => {
+    store.setState({ startIndex: endIndex, endIndex: endIndex + 20 });
+    renderApp();
+  };
+
+  return createElement('div', {
+    children: [
+      ...visibleOptions.map(option => createElement('p', { children: [option] })),
+      Button({ id: 'load-more', onClick: loadMore, children: 'Load More' })
+    ]
+  });
+}`
+
+### **6\. Handle Side Effects Safely (e.g., API Requests)**
+
+When performing side effects such as HTTP requests (like fetching data from an API), make sure you handle errors and edge cases properly.
+
+**Guidelines for Side Effects:**
+
+-   **Error Handling:** Always wrap API requests in `try-catch` blocks and update the UI to reflect any errors that occur.
+-   **Debouncing API Calls:** Avoid triggering multiple requests at once by implementing debouncing or throttling when necessary.
+-   **State Updates:** When the response is received, update the state in an immutable manner.
+
+**Example of HTTP Request Handling:**
+
+
+`const fetchCatFact = async () => {
+  try {
+    const data = await HttpClient.get('https://catfact.ninja/fact');
+    if (data && data.fact) {
+      store.setState({ fact: data.fact });
+    } else {
+      store.setState({ fact: 'Failed to fetch fact.' });
+    }
+  } catch (error) {
+    store.setState({ fact: 'Error fetching cat fact.' });
+  }
+};`
+
+### **7\. Use Event Delegation**
+
+For performance optimization, especially in list components, it's better to use event delegation rather than attaching event listeners to every item.
+
+**Example of Event Delegation:**
+
+`document.getElementById('todo-list').addEventListener('click', (event) => {
+  if (event.target.matches('.todo-item')) {
+    const itemId = event.target.dataset.id;
+    // Handle item click
+  }
+});`
+
+### **8\. Optimize for Re-rendering**
+
+Avoid re-rendering the entire app when only a small part of the state changes. Use a strategy to selectively re-render only the components that need updating.
+
+**Example of Optimized Re-Rendering:**
+
+
+`store.subscribe(() => {
+  const { todos, selectedTodoId } = store.getState();
+  if (todos !== previousState.todos) {
+    renderTodoList();  // Only re-render the todo list
+  }
+  if (selectedTodoId !== previousState.selectedTodoId) {
+    renderTodoDetails();  // Only re-render the selected todo details
+  }
+});`
+
+### **9\. Error Boundaries**
+
+In a production application, unexpected errors might happen. Use error boundaries to catch errors in the UI and prevent them from crashing the whole app.
+
+**Basic Error Handling Pattern:**
+
+`function ErrorBoundary({ children }) {
+  try {
+    return children;
+  } catch (error) {
+    return createElement('div', { children: ['Something went wrong.'] });
+  }
+}
+
+// Use error boundary
+ErrorBoundary({
+  children: [
+    createElement('TodoComponent'),
+    createElement('CatFactComponent')
+  ]
+});`
+
+### **10\. Write Tests and Document Your Components**
+
+Testing is essential to ensure your app behaves as expected. Write unit tests for your components, particularly reusable ones, and document their expected behavior.
+
+-   **Document expected inputs/outputs:** Use comments or documentation tools to explain what props a component expects and how it behaves.
+-   **Test for edge cases:** Ensure components handle different states properly, like empty inputs or invalid data.
+-   **Snapshot testing:** Use snapshot testing to ensure components render the same output when given the same inputs.
+
+**Example Component Documentation:**
+
+
+`/**
+ * Button Component - A reusable button component.
+ * @param {string} id - The ID of the button.
+ * @param {Function} onClick - The function to call when the button is clicked.
+ * @param {string} children - The text or elements to render inside the button.
+ */
+function Button({ id, onClick, children }) { ... }`
+
+* * * * *
+
+By following these best practices, you'll be able to build maintainable, performant, and scalable applications using framework. Happy coding!
+
+
+**Getting Started with framework**
+==============================================
+
+Welcome to the **Getting Started Guide** for framework. This guide will walk you through the initial setup, the basic structure of your application, and how to build a simple app using the framework. We'll use a **Todo App** as an example to demonstrate the basic features.
+
+### **1\. Prerequisites**
+
+Before getting started, make sure you have the following installed on your system:
+
+-   **Node.js** (v14 or higher)
+-   **npm** (or yarn)
+
+### **2\. Set Up Your Project**
+
+Start by creating a directory for your new project:
+
+
+`mkdir todo-app
+cd todo-app`
+
+Next, initialize a new Node.js project:
+
+
+`npm init -y`
+
+### **3\. Set Up the HTML File**
+
+The HTML file will serve as the entry point for your app. The framework will attach the main app component to an `app` div.
+
+Create an `index.html` file inside the `todo-app` directory:
+
+`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App with framework</title>
+</head>
+<body>
+    <!-- This is where your app will be rendered -->
+    <div id="app"></div>
+
+    <script src="./main.js"></script>
+</body>
+</html>`
+
+### **4\. Set Up the App Structure**
+
+Create a `src` directory inside your project for organizing your code:
+
+
+`mkdir src`
+
+Inside the `src` folder, create the following files:
+
+`touch src/main.js src/store.js src/components.js src/router.js`
+
+### **5\. Set Up the Store**
+
+The **store** will manage the application's state. In this simple Todo app, the store will keep track of the todos and other app-related data.
+
+Inside `src/store.js`, define your initial state and store:
+
+
+`// src/store.js
+let state = {
+    todo: [],
+    fact: "", // Cat fact for external API demo
+    startIndex: 0,  // Lazy dropdown
+    endIndex: 20    // Lazy dropdown
+};
+
+// Store initialization
+import {store} from "../framework/src/core/stateManager"
+import { initializeStore } from "../framework/src/core/stateManager"
+
+initializeStore(state);`
+
+### **6\. Set Up the Router**
+
+The **router** will handle navigating between different pages in your app. Define your routes in `src/router.js`:
+
+`// src/router.js
+import { App } from './components';
+import { TodoComponent } from './components';
+import { ItemsComponent } from './components';
+import { CatFactComponent } from './components';
+import { NotFoundComponent } from './components';
+import { TestComponent } from './components';
+import { Router } from "../framework/src/core/router";
+
+export const routes = {
+    '/': App,
+    '/todo': TodoComponent,
+    '/items/:id': ItemsComponent,
+    '/404': NotFoundComponent,
+    '/cats': CatFactComponent,
+    '/test': TestComponent
+};
+
+
+ // Initialize the router
+  const router = new Router(routes);
+`
+
+### **7\. Create Components**
+
+Now, let's define some components. You'll create a few different components like the `App`, `TodoComponent`, and `CatFactComponent`.
+
+Inside `src/components.js`, define these components:
+
+`// src/components.js
+import { store } from './store';
+import { router } from './router';
+
+// Main App component (Home Page)
+export function App() {
+    return createElement('div', {
+        attrs: { props: { id: 'main-app' } },
+        children: [
+            createElement('h1', { children: ['Welcome to the Todo App'] }),
+            Button({
+                id: 'todo-button',
+                onClick: () => router.navigate('/todo'),
+                children: 'Go to Todo List'
+            }),
+            Button({
+                id: 'cat-fact-button',
+                onClick: () => router.navigate('/cats'),
+                children: 'Get Cat Facts'
+            })
+        ]
+    });
+}
+
+// Todo Page Component
+export function TodoComponent() {
+    const { todo } = store.getState();
+    let localNewTodo = '';
+
+    const handleInputChange = (event) => {
+        localNewTodo = event.target.value;
+    };
+
+    const handleSubmit = (event) => {
+        event.preventDefault();
+        if (localNewTodo.trim()) {
+            store.setState({ todo: [...todo, { text: localNewTodo, done: false }] });
+        }
+    };
+
+    return createElement('div', {
+        children: [
+            createElement('h2', { children: ['Todo List'] }),
+            createElement('form', {
+                events: { onSubmit: handleSubmit },
+                children: [
+                    createElement('input', {
+                        attrs: { props: { placeholder: 'New todo' } },
+                        events: { onInput: handleInputChange }
+                    }),
+                    createElement('button', { children: ['Add Todo'] })
+                ]
+            }),
+            createElement('ul', {
+                children: todo.map((item, index) =>
+                    createElement('li', { children: [item.text] })
+                )
+            })
+        ]
+    });
+}
+
+// Cat Fact Component
+export async function CatFactComponent() {
+    const { fact } = store.getState();
+
+    const fetchCatFact = async () => {
+        const response = await fetch('https://catfact.ninja/fact');
+        const data = await response.json();
+        store.setState({ fact: data.fact });
+    };
+
+    return createElement('div', {
+        children: [
+            createElement('h2', { children: ['Cat Fact'] }),
+            createElement('p', { children: [fact || 'No fact yet'] }),
+            Button({
+                id: 'fetch-cat-fact',
+                onClick: fetchCatFact,
+                children: 'Get Random Cat Fact'
+            })
+        ]
+    });
+}
+
+`
+
+### **8\. Bootstrap the App**
+
+Finally, let's create the `main.js` file that will initialize the app and start the router.
+
+javascript
+
+Copy code
+
+`// src/main.js
+import { store } from './store';
+import { routes, Router } from './router';
+
+// Initialize the router
+const router = new Router(routes);
+
+// Re-render on state updates
+store.subscribe(() => {
+  renderApp();
+  // Ensure the current route is re-rendered
+  router.handleRouteChange();
+});
+// Trigger the first render
+renderApp();`
+
+### **9\. Run the App**
+
+Now, open your terminal, navigate to your project directory, and run a local development server. You can use `live-server` or any other tool that serves your `index.html` file.
+
+If you don't have a local server installed, install `live-server` globally and run it:
+
+
+`npm install -g live-server
+live-server`
+
+Once the server is running, open http://localhost:8080 in your browser. You should see the **Todo App** home page, and you can navigate to the **Todo List** or **Cat Facts** pages.
+
+* * * * *
+
+### **10\. Customizing the App**
+
+Now that your app is up and running, feel free to customize it:
+
+-   **Add more pages** by defining more routes and components.
+-   **Improve UI** by adding more styles.
+-   **Integrate additional APIs** as demonstrated in the Cat Facts component.
+
+Happy coding!
