@@ -4,36 +4,24 @@
 //There are 4 node types but i used only 2. We can add all of them if needed.
 // 17-09 added support for all Node use cases. This is a placeholder until any potentially more efficient logic is applied to alleviate any potential concerns.
 export function render(vNode) {
+    // Handle null or undefined virtual nodes
     if (!vNode) {
-        return document.createTextNode(''); // Handle null or undefined nodes
+        return document.createTextNode(''); // Return an empty text node for null/undefined
     }
 
-    switch (vNode.nodeType) {
-        case Node.ELEMENT_NODE: // 1
-            return renderElem(vNode); // Your existing renderElem logic for elements
-
-        case Node.TEXT_NODE: // 3
-            return document.createTextNode(vNode.nodeValue); // Create text node
-
-        case Node.CDATA_SECTION_NODE: // 4 (XML only)
-            return document.createCDATASection(vNode.nodeValue); // Create CDATA section
-
-        case Node.COMMENT_NODE: // 8
-            return document.createComment(vNode.nodeValue); // Create comment node
-
-        case Node.DOCUMENT_FRAGMENT_NODE: // 11
-            return document.createDocumentFragment(); // Create document fragment
-
-        case Node.DOCUMENT_NODE: // 9
-            return document.implementation.createDocument('', '', null); // Create new document
-
-        case Node.DOCUMENT_TYPE_NODE: // 10
-            return document.implementation.createDocumentType('html', '', ''); // Create <!DOCTYPE> declaration
-
-        default:
-            console.warn(`Unknown vNode type: ${vNode.nodeType}`);
-            return document.createTextNode(''); // Fallback for unknown nodes
+    // Handle text nodes (strings)
+    if (typeof vNode === 'string') {
+        return document.createTextNode(vNode); // Create and return a text node
     }
+
+    // Handle virtual DOM elements (which are represented as objects)
+    if (typeof vNode === 'object' && vNode.tagName) {
+        return renderElem(vNode); // Render virtual DOM elements
+    }
+
+    // Fallback for unsupported types
+    console.warn('Unsupported vNode type:', vNode);
+    return document.createTextNode(''); // Fallback to an empty text node
 }
 
 
