@@ -2,19 +2,38 @@
 //here we call renderElem if node type is element, 
 //and if its type text we just return real DOM of that type
 //There are 4 node types but i used only 2. We can add all of them if needed.
+// 17-09 added support for all Node use cases. This is a placeholder until any potentially more efficient logic is applied to alleviate any potential concerns.
 export function render(vNode) {
-    // Handle null or undefined virtual nodes
-    if (vNode === null || vNode === undefined) {
-        return document.createTextNode(''); // Return an empty text node for null/undefined
+    if (!vNode) {
+        return document.createTextNode(''); // Handle null or undefined nodes
     }
 
-    // Handle text nodes (strings)
-    if (typeof vNode === 'string') {
-        return document.createTextNode(vNode);
-    }
+    switch (vNode.nodeType) {
+        case Node.ELEMENT_NODE: // 1
+            return renderElem(vNode); // Your existing renderElem logic for elements
 
-    // Handle normal virtual DOM elements
-    return renderElem(vNode);
+        case Node.TEXT_NODE: // 3
+            return document.createTextNode(vNode.nodeValue); // Create text node
+
+        case Node.CDATA_SECTION_NODE: // 4 (XML only)
+            return document.createCDATASection(vNode.nodeValue); // Create CDATA section
+
+        case Node.COMMENT_NODE: // 8
+            return document.createComment(vNode.nodeValue); // Create comment node
+
+        case Node.DOCUMENT_FRAGMENT_NODE: // 11
+            return document.createDocumentFragment(); // Create document fragment
+
+        case Node.DOCUMENT_NODE: // 9
+            return document.implementation.createDocument('', '', null); // Create new document
+
+        case Node.DOCUMENT_TYPE_NODE: // 10
+            return document.implementation.createDocumentType('html', '', ''); // Create <!DOCTYPE> declaration
+
+        default:
+            console.warn(`Unknown vNode type: ${vNode.nodeType}`);
+            return document.createTextNode(''); // Fallback for unknown nodes
+    }
 }
 
 

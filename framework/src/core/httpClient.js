@@ -1,38 +1,53 @@
 // HttpClient to make HTTP requests
 export class HttpClient {
-  // Method to handle HTTP GET requests
-  static async get(url) {
-      try {
-          const response = await fetch(url);
-          if (!response.ok) {
-              throw new Error(`Error: ${response.status}`);
-          }
-          return await response.json(); // Parse the JSON data
-      } catch (error) {
-          console.error('GET request failed:', error);
-          return null;
-      }
-  }
+    // Centralized request logic for all HTTP methods
+    static async request(url, { method = 'GET', headers = {}, body = null } = {}) {
+        try {
+            console.info(`Making ${method} request to: ${url}`);
 
-  // Method to handle HTTP POST requests
-  static async post(url, data) {
-      try {
-          const response = await fetch(url, {
-              method: 'POST',
-              headers: {
-                  'Content-Type': 'application/json'
-              },
-              body: JSON.stringify(data) // Send the data as JSON
-          });
-          if (!response.ok) {
-              throw new Error(`Error: ${response.status}`);
-          }
-          return await response.json();
-      } catch (error) {
-          console.error('POST request failed:', error);
-          return null;
-      }
-  }
-  
-  // You can add PUT, DELETE methods here
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...headers
+                },
+                body: body ? JSON.stringify(body) : null // Only include body for methods like POST, PUT
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${method} Error: ${response.status} - ${response.statusText}`);
+            }
+
+            // Assume the response is JSON. Can be extended to handle other formats.
+            return await response.json();
+        } catch (error) {
+            console.error(`${method} request failed:`, error);
+            return { error: `${method} request failed: ${error.message}` };
+        }
+    }
+
+    // GET request (no body)
+    static async get(url, headers = {}) {
+        return this.request(url, { method: 'GET', headers });
+    }
+
+    // POST request (with body)
+    static async post(url, data = {}, headers = {}) {
+        return this.request(url, { method: 'POST', headers, body: data });
+    }
+
+    // PUT request (with body)
+    static async put(url, data = {}, headers = {}) {
+        return this.request(url, { method: 'PUT', headers, body: data });
+    }
+
+    // PATCH request (with body)
+    static async patch(url, data = {}, headers = {}) {
+        return this.request(url, { method: 'PATCH', headers, body: data });
+    }
+
+    // DELETE request (optionally with body)
+    static async delete(url, data = {}, headers = {}) {
+        return this.request(url, { method: 'DELETE', headers, body: data });
+    }
 }
