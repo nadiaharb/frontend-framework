@@ -1,4 +1,4 @@
-import { initializeStore } from "../framework/src/core/stateManager"
+import { initializeStore } from 'pmk-nh-framework'
 
 //it like useState in React //those values will be saved in local storage
 let initialState = { 

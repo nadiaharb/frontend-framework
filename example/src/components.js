@@ -1,9 +1,9 @@
-import {createElement} from "../framework/src/core/dom"
-import { renderApp } from "../framework/src/core/eventSystem"
-import {store} from "../framework/src/core/stateManager"
-import { Button } from "../framework/src/core/component"
-import { HttpClient } from "../framework/src/core/httpClient"
-import { LazyDropdown } from "../framework/src/core/lazydrop"
+import {createElement} from 'pmk-nh-framework'
+import { renderApp } from 'pmk-nh-framework'
+import {store} from 'pmk-nh-framework'
+import { Button } from 'pmk-nh-framework'
+import { HttpClient } from 'pmk-nh-framework'
+import { LazyDropdown } from 'pmk-nh-framework'
 
 
 

@@ -1,7 +1,8 @@
-import { renderApp } from "../framework/src/core/eventSystem"
-import { Router } from "../framework/src/core/router"
-import {store} from "../framework/src/core/stateManager"
-import { routes } from './router';
+console.log("hello world")
+import { renderApp } from 'pmk-nh-framework'
+import { Router } from "pmk-nh-framework"
+import {store} from "pmk-nh-framework"
+import { routes } from "./src/router"
 
 
 // Initialize the router
