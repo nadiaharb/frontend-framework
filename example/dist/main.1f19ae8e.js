@@ -117,7 +117,895 @@ parcelRequire = (function (modules, cache, entry, globalName) {
   }
 
   return newRequire;
-})({"node_modules/pmk-nh-framework/index.js":[function(require,module,exports) {
+})({"node_modules/pmk-nh-framework/src/dom/createElem.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.createElement = createElement;
+// It takes a tagName to specify the HTML element type ( 'div', 'span') and an 
+//optional object containing attrs (props:(for example id, class,etc) and events(onClick, onSubmit...))
+// and children (nested child elements).
+// It returns an object representing the virtual DOM structure, including 
+//the element type, attributes, and children, 
+//which can then be used for rendering or updating the actual DOM.
+function createElement(tagName, {
+  attrs = {},
+  children = []
+} = {}) {
+  // console.log(tagName, attrs, children, "create")
+  return {
+    tagName,
+    attrs,
+    children
+  };
+}
+},{}],"node_modules/pmk-nh-framework/src/dom/render.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.render = render;
+exports.renderElem = renderElem;
+//here we call renderElem if node type is element, 
+//and if its type text we just return real DOM of that type
+//There are 4 node types but i used only 2. We can add all of them if needed.
+// 17-09 added support for all Node use cases. This is a placeholder until any potentially more efficient logic is applied to alleviate any potential concerns.
+function render(vNode) {
+  // Handle null or undefined virtual nodes
+  if (!vNode) {
+    return document.createTextNode(''); // Return an empty text node for null/undefined
+  }
+
+  // Handle text nodes (strings)
+  if (typeof vNode === 'string') {
+    return document.createTextNode(vNode); // Create and return a text node
+  }
+
+  // Handle virtual DOM elements (which are represented as objects)
+  if (typeof vNode === 'object' && vNode.tagName) {
+    return renderElem(vNode); // Render virtual DOM elements
+  }
+
+  // Fallback for unsupported types
+  console.warn('Unsupported vNode type:', vNode);
+  return document.createTextNode(''); // Fallback to an empty text node
+}
+
+//creates and returns a real DOM element based on the provided virtual DOM description
+//so we can see it on the page.(virtual DOM we can for example console.log but it never rendered on page)
+//so this function will return a real DOM based on provided virtual one
+function renderElem({
+  tagName,
+  attrs = {},
+  children = []
+}) {
+  if (!tagName) return document.createTextNode(''); // Handle case where tagName is missing
+
+  const $el = document.createElement(tagName);
+
+  // Separate attributes into props and events
+  const {
+    props = {},
+    events = {}
+  } = attrs;
+
+  // Set properties and attributes (props)
+  for (const [key, value] of Object.entries(props)) {
+    if (key in $el) {
+      $el[key] = value;
+    } else {
+      $el.setAttribute(key, value);
+    }
+  }
+
+  // Set event listeners (events)
+  for (const [key, value] of Object.entries(events)) {
+    if (key.startsWith('on')) {
+      $el.addEventListener(key.substring(2).toLowerCase(), value);
+    } else {
+      $el.setAttribute(key, value);
+    }
+  }
+
+  // Set children
+  for (const child of children) {
+    const $child = render(child);
+    $el.appendChild($child);
+  }
+  return $el;
+}
+},{}],"node_modules/pmk-nh-framework/src/eventSysytem/unmount.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.unmount = unmount;
+function unmount(vNode) {
+  console.log("Unmounting");
+  // Check if the virtual node exists
+  if (!vNode) return;
+
+  // If the node has children, recursively unmount them
+  if (vNode.attrs && vNode.attrs.children && Array.isArray(vNode.attrs.children)) {
+    vNode.attrs.children.forEach(child => {
+      unmount(child); // Unmount each child node recursively
+    });
+  }
+
+  // If the node has event listeners, remove them
+  if (vNode.attrs && vNode.attrs.events) {
+    const $el = document.getElementById(vNode.attrs.props?.id);
+    if ($el) {
+      Object.entries(vNode.attrs.events).forEach(([eventType, handler]) => {
+        const event = eventType.replace(/^on/, '').toLowerCase();
+        $el.removeEventListener(event, handler); // Remove the attached event listener
+      });
+    }
+  }
+
+  // Finally, remove the DOM node itself if it exists
+  const $node = document.getElementById(vNode.attrs.props?.id);
+  if ($node && $node.parentNode) {
+    $node.parentNode.removeChild($node);
+  }
+}
+},{}],"node_modules/pmk-nh-framework/src/dom/diff.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.diff = diff;
+var _unmount = require("../eventSysytem/unmount");
+//This is probably the core of the framework
+//I recommend to watch this video  >>>> https://dev.to/ycmjason/building-a-simple-virtual-dom-from-scratch-3d05 
+//it helped me to understand whats is going on more than a book)))
+
+//generates a list of patches(changes) to update 
+//the attributes and event listeners of a DOM node based on differences between old and new attributes
+//updating class,id ,style, etc.. and onclick, onSubmit, onInput listeners
+const diffAttrs = (oldAttrs, newAttrs) => {
+  const patches = [];
+  const oldProps = oldAttrs.props || {};
+  const newProps = newAttrs.props || {};
+  const oldEvents = oldAttrs.events || {};
+  const newEvents = newAttrs.events || {};
+
+  // Set new props (regular attributes)
+  for (const [k, v] of Object.entries(newProps)) {
+    patches.push($node => {
+      $node.setAttribute(k, v);
+      return $node;
+    });
+  }
+
+  // Remove old props
+  for (const k in oldProps) {
+    if (!(k in newProps)) {
+      patches.push($node => {
+        $node.removeAttribute(k);
+        return $node;
+      });
+    }
+  }
+
+  // Set new event listeners
+  for (const [k, v] of Object.entries(newEvents)) {
+    patches.push($node => {
+      const eventType = k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+      if (oldEvents[k]) {
+        $node.removeEventListener(eventType, oldEvents[k]); // Remove old event listener
+      }
+      $node.addEventListener(eventType, v); // Add new event listener
+      return $node;
+    });
+  }
+
+  // Remove old event listeners
+  for (const k in oldEvents) {
+    if (!(k in newEvents)) {
+      patches.push($node => {
+        const eventType = k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+        $node.removeEventListener(eventType, oldEvents[k]); // Remove old event listener
+        return $node;
+      });
+    }
+  }
+  return $node => {
+    for (const patch of patches) {
+      patch($node);
+    }
+  };
+};
+////compares two lists of virtual children (old and new) and generates a 
+//list of patches to update the actual DOM nodes
+const diffChildren = (oldVChildren, newVChildren) => {
+  const childrenPatches = [];
+  for (const [oldChild, newChild] of zip(oldVChildren, newVChildren)) {
+    childrenPatches.push(diff(oldChild, newChild));
+  }
+  const additionalPatches = [];
+  for (const additionalChild of newVChildren.slice(oldVChildren.length)) {
+    additionalPatches.push($node => {
+      $node.appendChild(render(additionalChild));
+      return $node;
+    });
+  }
+  return $parent => {
+    for (const [patch, child] of zip(childrenPatches, $parent.childNodes)) {
+      patch(child);
+    }
+    for (const patch of additionalPatches) {
+      patch($parent);
+    }
+    return $parent;
+  };
+};
+
+//compute the differences between an old virtual node (vOldNode) and a new virtual node 
+//(vNewNode), and then generate the necessary patches to update the actual DOM.
+//so we dont need to re-render the whole page, we re-rendering only whatever changed
+function diff(vOldNode, vNewNode) {
+  return $node => {
+    // Check if we're at the root element
+    const isRootElement = $node.id === 'app';
+
+    // If the new virtual node is undefined, remove the node
+    if (vNewNode === undefined) {
+      return $node => {
+        if (!isRootElement) {
+          // Call unmount for the old node before removing it
+          (0, _unmount.unmount)(vOldNode);
+          $node.remove();
+        }
+        return undefined;
+      };
+    }
+
+    // Handle string nodes (text nodes)
+    if (typeof vOldNode === 'string' || typeof vNewNode === 'string') {
+      if (vOldNode !== vNewNode) {
+        return $node => {
+          const $newNode = render(vNewNode);
+          if (!isRootElement) {
+            // Call unmount for the old node before replacing it
+            (0, _unmount.unmount)(vOldNode);
+            $node.replaceWith($newNode);
+          }
+          return isRootElement ? $node : $newNode;
+        };
+      } else {
+        return $node => undefined;
+      }
+    }
+
+    // Handle cases where node types differ
+    if (vOldNode.tagName !== vNewNode.tagName && !isRootElement) {
+      return $node => {
+        const $newNode = render(vNewNode);
+        // Call unmount for the old node before replacing it
+        (0, _unmount.unmount)(vOldNode);
+        $node.replaceWith($newNode);
+        return $newNode;
+      };
+    }
+
+    // Patch attributes and children
+    const patchAttrs = diffAttrs(vOldNode.attrs, vNewNode.attrs);
+    const patchChildren = diffChildren(vOldNode.children, vNewNode.children);
+
+    // Apply patches to the existing node without replacing it
+    return $node => {
+      // Apply attribute patches
+      patchAttrs($node);
+
+      // Apply child patches
+      patchChildren($node);
+      return $node;
+    };
+  };
+}
+
+//utils
+//just a helper function
+const zip = (xs, ys) => {
+  const zipped = [];
+  for (let i = 0; i < Math.min(xs.length, ys.length); i++) {
+    zipped.push([xs[i], ys[i]]);
+  }
+  return zipped;
+};
+},{"../eventSysytem/unmount":"node_modules/pmk-nh-framework/src/eventSysytem/unmount.js"}],"node_modules/pmk-nh-framework/src/eventSysytem/mount.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.mount = mount;
+//this function used for initial render 
+function mount($node, $target) {
+  // $node is the new element to be mounted
+  // $target is the current root element
+  $target.innerHTML = ''; // Clear the content of the target element
+  $target.appendChild($node); // Append the new node to the root element
+  return $node; // Return the newly mounted node
+}
+},{}],"node_modules/pmk-nh-framework/src/eventSysytem/eventDelegator.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.createEventDelegator = createEventDelegator;
+// Event Delegator Function
+//It attaches event listeners (click, input, submit) 
+//to a root element and delegates events to find and execute the
+// appropriate event handlers defined on child elements. AS PER SPEC
+function createEventDelegator(rootEl) {
+  // Define event types you want to handle
+  const events = ['click', 'input', 'submit']; // Add more events as needed
+
+  // Register event listeners for each event type
+  events.forEach(eventType => {
+    rootEl.addEventListener(eventType, handleEvent);
+  });
+  function handleEvent(event) {
+    let target = event.target;
+
+    // Traverse up to find an element with an event handler
+    while (target) {
+      const handler = target[`on${event.type}`];
+      if (handler) {
+        // Execute the event handler
+        handler(event);
+
+        // Optionally, prevent default behavior or stop propagation
+        if (event.defaultPrevented) return;
+
+        // Stop further event propagation
+        event.stopPropagation();
+        return;
+      }
+      target = target.parentNode; // Move up to the parent element
+    }
+  }
+}
+},{}],"node_modules/pmk-nh-framework/src/eventSysytem/renderApp.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.renderApp = renderApp;
+exports.setRootComponent = setRootComponent;
+var _render = require("../dom/render");
+var _diff = require("../dom/diff");
+var _mount = require("../eventSysytem/mount");
+var _eventDelegator = require("./eventDelegator");
+//import { App } from "../test";
+
+// Render the app to the DOM
+let currentVNode = null; // Current Virtual DOM
+
+// Main render function
+//rendering or re-rendering the application’s user interface based on changes in the virtual DOM and the current URL
+let rootComponent = null; // Variable to hold the user-defined root component
+
+// Function to set the root component
+function setRootComponent(component) {
+  rootComponent = component;
+}
+
+// Main render function
+function renderApp() {
+  let $rootEl = document.getElementById("app");
+  if (!$rootEl) {
+    console.error("Root element not found.");
+    return;
+  }
+  if (!rootComponent) {
+    console.error("Root component is not defined.");
+    return;
+  }
+
+  // Get the current URL path and query parameters
+  const path = window.location.pathname || '/';
+  const queryParams = new URLSearchParams(window.location.search);
+
+  // Create a new virtual DOM node with parameters
+  const newVNode = rootComponent({
+    path,
+    queryParams
+  });
+  if (currentVNode) {
+    console.log("Updating existing virtual DOM");
+    const patch = (0, _diff.diff)(currentVNode, newVNode);
+    if (typeof patch === 'function') {
+      $rootEl = patch($rootEl);
+    } else {
+      console.error("Patch function is not defined.");
+    }
+    currentVNode = newVNode;
+  } else {
+    console.log("Initial render");
+    const $app = (0, _render.render)(newVNode);
+    $rootEl = (0, _mount.mount)($app, document.getElementById("app"));
+    currentVNode = newVNode;
+    // Create the event delegator after the initial render
+    (0, _eventDelegator.createEventDelegator)($rootEl);
+  }
+}
+},{"../dom/render":"node_modules/pmk-nh-framework/src/dom/render.js","../dom/diff":"node_modules/pmk-nh-framework/src/dom/diff.js","../eventSysytem/mount":"node_modules/pmk-nh-framework/src/eventSysytem/mount.js","./eventDelegator":"node_modules/pmk-nh-framework/src/eventSysytem/eventDelegator.js"}],"node_modules/pmk-nh-framework/src/core/router.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Router = void 0;
+var _render = require("../dom/render");
+//manages client-side routing in a single-page application.
+// It listens for changes in the URL, updates the displayed
+// content based on the current route, 
+//and allows navigation between routes. The router also supports handling internal 
+//link clicks to change the URL without reloading the page
+//Similar to the Router used in React i guess, but ofc super simple version. I think its enough for our framework
+
+class Router {
+  constructor(routes) {
+    this.routes = routes;
+    window.addEventListener('popstate', this.handleRouteChange.bind(this));
+    this.handleRouteChange(); // Initial load
+    this.setupLinkListener(); // Add link click listener
+  }
+
+  // Handle route changes and update DOM
+  handleRouteChange() {
+    const path = window.location.pathname || '/';
+    const queryParams = this.getQueryParams();
+    const routeHandler = this.matchRoute(path);
+    if (routeHandler) {
+      const content = routeHandler({
+        path,
+        queryParams
+      });
+      const appElement = document.getElementById('app');
+      if (appElement) {
+        // Clear the current content
+        while (appElement.firstChild) {
+          appElement.removeChild(appElement.firstChild);
+        }
+
+        // Render and append new content
+        const $newContent = (0, _render.render)(content);
+        appElement.appendChild($newContent);
+      } else {
+        console.error("Root element with id 'app' not found.");
+      }
+    } else {
+      console.error(`No handler found for path: ${path}`);
+    }
+  }
+
+  // Match the route with dynamic parameters
+  matchRoute(path) {
+    for (const route in this.routes) {
+      // Convert route pattern to regex
+      const regex = new RegExp('^' + route.replace(/:\w+/g, '(\\w+)') + '$');
+      const match = path.match(regex);
+      if (match) {
+        // Extract parameters from the URL
+        const params = this.extractParams(route, path);
+        return props => this.routes[route](props); // Pass route props to handler
+      }
+    }
+    // Return the 404 handler if no route matches
+    return this.routes['/404'];
+  }
+
+  // Extract parameters from the URL based on route pattern
+  extractParams(routePattern, path) {
+    const keys = [];
+    const regex = new RegExp('^' + routePattern.replace(/:\w+/g, '(\\w+)') + '$');
+    const match = path.match(regex);
+    if (match) {
+      const values = match.slice(1);
+      const patternParts = routePattern.split('/');
+      patternParts.forEach((part, index) => {
+        if (part.startsWith(':')) {
+          keys.push(part.substring(1));
+        }
+      });
+      return keys.reduce((params, key, index) => {
+        params[key] = values[index];
+        return params;
+      }, {});
+    }
+    return {};
+  }
+
+  // Parse query parameters from the URL
+  getQueryParams() {
+    const queryString = window.location.search.slice(1);
+    const params = new URLSearchParams(queryString);
+    return params; // Returns a URLSearchParams object
+  }
+  navigate(path) {
+    window.history.pushState({}, '', path); // Update the URL without reloading
+    this.handleRouteChange(); // Handle the route change
+  }
+  setupLinkListener() {
+    document.body.addEventListener('click', event => {
+      if (event.target.tagName === 'A' && event.target.getAttribute('href').startsWith('/')) {
+        event.preventDefault(); // Prevent the default full-page reload
+        const path = event.target.getAttribute('href');
+        this.navigate(path); // Use router's navigate method
+      }
+    });
+  }
+}
+exports.Router = Router;
+},{"../dom/render":"node_modules/pmk-nh-framework/src/dom/render.js"}],"node_modules/pmk-nh-framework/src/core/stateManager.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Store = void 0;
+exports.initializeStore = initializeStore;
+exports.store = void 0;
+//used for managing and sharing the application's state(User Data, Application DAta, global vars, etc)
+//in our app example we will keep here todo list array and count(just for testing)
+//u can find the sate in browser dev console>>Application>>Local Storage(appState)
+//we have methods to getCurrent state, setState(update state),load from local storage and add to local storage
+//we also have subscribe and notify methods (so we can update changed data on the page)
+// Store.js
+class Store {
+  constructor(initialState = {}) {
+    // Load state from localStorage if it exists, otherwise use the initialState
+    const storedState = this.loadStateFromLocalStorage();
+    this.state = storedState ? storedState : initialState;
+    this.listeners = [];
+  }
+
+  // To get the state
+  getState() {
+    return this.state;
+  }
+
+  // To update the state
+  setState(newState) {
+    this.state = {
+      ...this.state,
+      ...newState
+    };
+    this.saveStateToLocalStorage(); // Save the updated state to localStorage
+    this.notify(); // Notify listeners that the state has changed
+  }
+
+  // To add listeners for state changes
+  subscribe(listener) {
+    this.listeners.push(listener);
+  }
+
+  // Notify listeners when the state changes
+  notify() {
+    this.listeners.forEach(listener => listener(this.state));
+  }
+
+  // Save the current state to localStorage
+  saveStateToLocalStorage() {
+    try {
+      const serializedState = JSON.stringify(this.state);
+      localStorage.setItem('appState', serializedState);
+    } catch (error) {
+      console.error('Error saving state to localStorage:', error);
+    }
+  }
+
+  // Load the state from localStorage
+  loadStateFromLocalStorage() {
+    try {
+      const serializedState = localStorage.getItem('appState');
+      if (serializedState === null) {
+        return undefined; // No saved state, use initial state
+      }
+      return JSON.parse(serializedState); // Parse the saved state from localStorage
+    } catch (error) {
+      console.error('Error loading state from localStorage:', error);
+      return undefined; // In case of error, fall back to initial state
+    }
+  }
+
+  // Method to reinitialize the store with a new initial state
+  reinitialize(newInitialState) {
+    this.state = {
+      ...newInitialState
+    };
+    this.saveStateToLocalStorage(); // Save the new state to localStorage
+    this.notify(); // Notify listeners that the state has changed
+  }
+}
+
+// Function to reinitialize the store with a custom initial state
+exports.Store = Store;
+function initializeStore(newInitialState) {
+  // Check if the state already exists in localStorage
+  const storedState = store.loadStateFromLocalStorage();
+
+  // If there is no stored state, reinitialize with the newInitialState
+  if (storedState === null) {
+    store.reinitialize(newInitialState); // Reinitialize the store
+  } else {
+    console.log("Using existing state from localStorage");
+  }
+}
+
+// Create a store instance with an empty initial state
+const store = exports.store = new Store({});
+
+// Initialize and render the app
+//renderApp();
+/*
+  // Usage
+  const store = new Store({ count: 0 });
+  store.subscribe((state) => {
+    // Rerender components when state changes
+    renderApp(state);
+  });
+  */
+
+// Counter component using state
+// Counter component using state
+/*
+function Counter() {
+    // Get the current state
+    const { count } = getState(); // This should get the count from the global state
+
+    // Define the component structure using createElement
+    return createElement('div', {
+        children: [
+            createElement('h1', {
+                attrs: {
+                    props: { id: 'h1' }, // Regular attributes
+                    events: {} // No events for this element
+                },
+                children: [`Count: ${count}`] // Display the current count
+            }),
+            createElement('button', {
+                attrs: {
+                    props: {}, // Button does not need specific attributes
+                    events: {
+                        onClick: () => {
+                            const newCount = count + 1;
+                            setState({ count: newCount }); // Update the global state
+                            console.log(newCount, "NEW Count ON CLICK");
+                        }
+                    }
+                },
+                children: ['Increment']
+            })
+        ]
+    });
+}
+
+*/
+
+/*
+// Global state (no localStorage involved)
+let state = {count:0, todo:"get dressed"}; // Initialize state directly
+
+// Get the current state
+export function getState() {
+    return state;
+}
+
+// Update the state and trigger a re-render
+export function setState(newState) {
+   // console.log("current state", state, "new state", newState);
+    state = { ...state, ...newState }; // Update the global state
+   // console.log(state, "SETED STATE");
+    renderApp(); // Trigger re-render
+}
+*/
+},{}],"node_modules/pmk-nh-framework/src/components/button.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Button = Button;
+var _createElem = require("../dom/createElem");
+function Button({
+  id,
+  onClick,
+  children,
+  style
+}) {
+  return (0, _createElem.createElement)('button', {
+    attrs: {
+      props: {
+        id,
+        style
+      },
+      events: {
+        onClick
+      }
+    },
+    children: [children]
+  });
+}
+},{"../dom/createElem":"node_modules/pmk-nh-framework/src/dom/createElem.js"}],"node_modules/pmk-nh-framework/src/core/httpClient.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.HttpClient = void 0;
+// HttpClient to make HTTP requests
+class HttpClient {
+  // Centralized request logic for all HTTP methods
+  static async request(url, {
+    method = 'GET',
+    headers = {},
+    body = null
+  } = {}) {
+    try {
+      console.info(`Making ${method} request to: ${url}`);
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...headers
+        },
+        body: body ? JSON.stringify(body) : null // Only include body for methods like POST, PUT
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${method} Error: ${response.status} - ${response.statusText}`);
+      }
+
+      // Assume the response is JSON. Can be extended to handle other formats.
+      return await response.json();
+    } catch (error) {
+      console.error(`${method} request failed:`, error);
+      return {
+        error: `${method} request failed: ${error.message}`
+      };
+    }
+  }
+
+  // GET request (no body)
+  static async get(url, headers = {}) {
+    return this.request(url, {
+      method: 'GET',
+      headers
+    });
+  }
+
+  // POST request (with body)
+  static async post(url, data = {}, headers = {}) {
+    return this.request(url, {
+      method: 'POST',
+      headers,
+      body: data
+    });
+  }
+
+  // PUT request (with body)
+  static async put(url, data = {}, headers = {}) {
+    return this.request(url, {
+      method: 'PUT',
+      headers,
+      body: data
+    });
+  }
+
+  // PATCH request (with body)
+  static async patch(url, data = {}, headers = {}) {
+    return this.request(url, {
+      method: 'PATCH',
+      headers,
+      body: data
+    });
+  }
+
+  // DELETE request (optionally with body)
+  static async delete(url, data = {}, headers = {}) {
+    return this.request(url, {
+      method: 'DELETE',
+      headers,
+      body: data
+    });
+  }
+}
+exports.HttpClient = HttpClient;
+},{}],"node_modules/pmk-nh-framework/src/features/lazydrop.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.LazyDropdown = LazyDropdown;
+var _stateManager = require("../core/stateManager");
+var _createElem = require("../dom/createElem");
+var _renderApp = require("../eventSysytem/renderApp");
+function LazyDropdown({
+  options,
+  visibleOptions = 20
+}) {
+  // Get the current state from the store
+  const {
+    startIndex,
+    endIndex
+  } = _stateManager.store.getState();
+
+  // Handle the scroll event to load more options dynamically
+  const handleScroll = event => {
+    const dropdown = event.target;
+    const scrollPosition = dropdown.scrollTop;
+    const dropdownHeight = dropdown.clientHeight;
+    const totalHeight = dropdown.scrollHeight;
+
+    // Check if the user has scrolled to the bottom
+    if (scrollPosition + dropdownHeight >= totalHeight) {
+      const newEndIndex = Math.min(endIndex + visibleOptions, options.length);
+      const newStartIndex = Math.max(0, newEndIndex - visibleOptions);
+      if (newEndIndex > endIndex) {
+        // Update the indices in the global store
+        _stateManager.store.setState({
+          startIndex: newStartIndex,
+          endIndex: newEndIndex
+        });
+        // Trigger re-render after updating the state
+        (0, _renderApp.renderApp)();
+      }
+    }
+
+    // Check if the user has scrolled to the top
+    if (scrollPosition === 0) {
+      const newStartIndex = Math.max(startIndex - visibleOptions, 0);
+      const newEndIndex = Math.min(newStartIndex + visibleOptions, options.length);
+      if (newStartIndex < startIndex) {
+        // Update the indices in the global store
+        _stateManager.store.setState({
+          startIndex: newStartIndex,
+          endIndex: newEndIndex
+        });
+        // Trigger re-render after updating the state
+        (0, _renderApp.renderApp)();
+      }
+    }
+  };
+
+  // Render the visible subset of options from the store
+  const visibleOptionsList = options.slice(startIndex, endIndex);
+  return (0, _createElem.createElement)('div', {
+    attrs: {
+      props: {
+        class: 'lazy-dropdown',
+        style: 'height: 200px; overflow-y: auto; border: 1px solid #ccc;' // Apply styles directly in the props attribute
+      },
+      events: {
+        onScroll: handleScroll
+      } // Attach the scroll handler
+    },
+    children: visibleOptionsList.map(option => {
+      return (0, _createElem.createElement)('div', {
+        attrs: {
+          props: {
+            class: 'dropdown-option',
+            style: 'padding: 5px;' // Apply styles directly in the props attribute
+          }
+        },
+        children: [option]
+      });
+    })
+  });
+}
+},{"../core/stateManager":"node_modules/pmk-nh-framework/src/core/stateManager.js","../dom/createElem":"node_modules/pmk-nh-framework/src/dom/createElem.js","../eventSysytem/renderApp":"node_modules/pmk-nh-framework/src/eventSysytem/renderApp.js"}],"node_modules/pmk-nh-framework/index.js":[function(require,module,exports) {
 "use strict";
 
 var _createElem = require("./src/dom/createElem");
@@ -127,7 +1015,7 @@ var _stateManager = require("./src/core/stateManager");
 var _button = require("./src/components/button");
 var _httpClient = require("./src/core/httpClient");
 var _lazydrop = require("./src/features/lazydrop");
-},{}],"src/components.js":[function(require,module,exports) {
+},{"./src/dom/createElem":"node_modules/pmk-nh-framework/src/dom/createElem.js","./src/eventSysytem/renderApp":"node_modules/pmk-nh-framework/src/eventSysytem/renderApp.js","./src/core/router":"node_modules/pmk-nh-framework/src/core/router.js","./src/core/stateManager":"node_modules/pmk-nh-framework/src/core/stateManager.js","./src/components/button":"node_modules/pmk-nh-framework/src/components/button.js","./src/core/httpClient":"node_modules/pmk-nh-framework/src/core/httpClient.js","./src/features/lazydrop":"node_modules/pmk-nh-framework/src/features/lazydrop.js"}],"src/components.js":[function(require,module,exports) {
 var define;
 "use strict";
 
@@ -700,6 +1588,7 @@ var routes = {
 var _pmkNhFramework = require("pmk-nh-framework");
 var _router = require("./src/router");
 console.log("hello world");
+console.log(_pmkNhFramework.renderApp, _router.routes);
 // Initialize the router
 var router = new _pmkNhFramework.Router(_router.routes);
 
@@ -736,7 +1625,7 @@ var parent = module.bundle.parent;
 if ((!parent || !parent.isParcelRequire) && typeof WebSocket !== 'undefined') {
   var hostname = "" || location.hostname;
   var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-  var ws = new WebSocket(protocol + '://' + hostname + ':' + "46565" + '/');
+  var ws = new WebSocket(protocol + '://' + hostname + ':' + "37765" + '/');
   ws.onmessage = function (event) {
     checkedAssets = {};
     assetsToAccept = [];

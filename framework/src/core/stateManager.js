@@ -63,6 +63,7 @@ export class Store {
   
     // Method to reinitialize the store with a new initial state
     reinitialize(newInitialState) {
+
       this.state = { ...newInitialState };
       this.saveStateToLocalStorage(); // Save the new state to localStorage
       this.notify(); // Notify listeners that the state has changed
@@ -71,11 +72,12 @@ export class Store {
   
 // Function to reinitialize the store with a custom initial state
 export function initializeStore(newInitialState) {
+
     // Check if the state already exists in localStorage
     const storedState = store.loadStateFromLocalStorage();
-    
+  
     // If there is no stored state, reinitialize with the newInitialState
-    if (storedState === null) {
+    if (storedState === null||storedState === undefined) {
       store.reinitialize(newInitialState); // Reinitialize the store
     } else {
       console.log("Using existing state from localStorage");

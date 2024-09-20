@@ -1,11 +1,11 @@
-import {createElement} from 'pmk-nh-framework'
-import { renderApp } from 'pmk-nh-framework'
-import {store} from 'pmk-nh-framework'
-import { Button } from 'pmk-nh-framework'
-import { HttpClient } from 'pmk-nh-framework'
-import { LazyDropdown } from 'pmk-nh-framework'
-
-
+import { createElement } from 'pmk-nh-framework/src/dom/createElem'
+import { renderApp } from 'pmk-nh-framework/src/eventSysytem/renderApp'
+import { store } from 'pmk-nh-framework/src/core/stateManager'
+import { Button } from 'pmk-nh-framework/src/components/button'
+import { HttpClient } from 'pmk-nh-framework/src/core/httpClient'
+import { LazyDropdown } from 'pmk-nh-framework/src/features/lazydrop'
+import { router } from './main'
+import { setRootComponent } from 'pmk-nh-framework/src/eventSysytem/renderApp'
 
 
 //main component(Home PAge) (will contain nav buttons)
@@ -192,76 +192,63 @@ export function TodoComponent() {
 export function ItemsComponent({ path }) {
     const { todo, editingIndex, editedTodo } = store.getState();
     
-    // Extract item ID from the path (e.g., /items/3)
-    const itemId = parseInt(path.split('/')[2], 10) - 1; // URL format is /items/:id (adjusting for 0-based index)
-    const selectedTodo = todo[itemId]; // Get the specific todo by index
+    const itemId = parseInt(path.split('/')[2], 10) - 1; // Get the specific todo
+    const selectedTodo = todo[itemId];
 
-    // If there's no todo for the given ID, return early
     if (!selectedTodo) {
         return createElement('div', {
             children: [createElement('p', { children: ['Todo item not found'] })]
         });
     }
 
-    // Handle input change for editing the todo
+    let localEditedTodo = editedTodo || selectedTodo.text; // Temporary local state
+
     const handleInputChange = (event) => {
-        const value = event.target.value;
-        store.setState({ editedTodo: value }); // Update editedTodo in the store
+        localEditedTodo = event.target.value; // Update local variable instead
     };
 
-    // Handle saving the edited todo
     const handleSave = () => {
-        const { editedTodo, todo } = store.getState();
-        if (editedTodo.trim()) {
+        if (localEditedTodo.trim()) {
             const updatedTodos = [...todo];
-            updatedTodos[itemId] = { ...selectedTodo, text: editedTodo }; // Update the specific todo's text
+            updatedTodos[itemId] = { ...selectedTodo, text: localEditedTodo };
             store.setState({ todo: updatedTodos, editingIndex: null, editedTodo: '' });
-            renderApp(); // Re-render after saving
+            renderApp();
         }
     };
 
-    // Handle deleting the todo and navigate back to the main todo list
     const handleDelete = () => {
-        const updatedTodos = todo.filter((_, index) => index !== itemId); // Remove the selected todo
+        const updatedTodos = todo.filter((_, index) => index !== itemId);
         store.setState({ todo: updatedTodos });
-        renderApp(); // Re-render after deleting
-
-        // Navigate back to the main todo list
-        router.navigate('/todo'); // Assuming your main todo component is at /todo
+        renderApp();
+        router.navigate('/todo');
     };
 
-    // Handle starting the edit process
     const handleEdit = () => {
         store.setState({ editingIndex: itemId, editedTodo: selectedTodo.text });
     };
 
-    // Handle canceling the edit and navigating back
     const handleCancel = () => {
         store.setState({ editingIndex: null, editedTodo: '' });
-        router.navigate('/todo'); // Navigate back to the todo list
+        router.navigate('/todo');
     };
 
     return createElement('div', {
         children: [
-             // Home Button
-             Button({
+            Button({
                 id: 'home-button',
                 onClick: () => router.navigate('/'),
                 children: '<<<Home'
             }),
             createElement('h2', { children: ['Todo Item'] }),
-            // Conditionally show either the edit form or the todo with "Edit" and "Delete" buttons
             editingIndex === itemId 
                 ? createElement('div', {
                     children: [
-                        // Input field to edit the todo
                         createElement('input', {
                             attrs: {
-                                props: { type: 'text', value: editedTodo || selectedTodo.text }, // Default to selectedTodo if editedTodo is not yet set
+                                props: { type: 'text', value: localEditedTodo }, // Use local variable
                                 events: { onInput: handleInputChange }
                             }
                         }),
-                        // Save button to save the edited todo
                         createElement('button', {
                             attrs: {
                                 props: { class: 'save-button' },
@@ -269,7 +256,6 @@ export function ItemsComponent({ path }) {
                             },
                             children: ['Save']
                         }),
-                        // Cancel button to cancel editing and go back
                         createElement('button', {
                             attrs: {
                                 props: { class: 'cancel-button' },
@@ -281,9 +267,7 @@ export function ItemsComponent({ path }) {
                 })
                 : createElement('div', {
                     children: [
-                        // Display the todo text
                         createElement('p', { children: [`Todo: ${selectedTodo.text}`] }),
-                        // Edit button
                         createElement('button', {
                             attrs: {
                                 props: { class: 'edit-button' },
@@ -291,7 +275,6 @@ export function ItemsComponent({ path }) {
                             },
                             children: ['Edit']
                         }),
-                        // Delete button to delete the todo
                         createElement('button', {
                             attrs: {
                                 props: { class: 'delete-button' },
@@ -304,7 +287,6 @@ export function ItemsComponent({ path }) {
         ]
     });
 }
-
 
 
 //demonstrate HTTPClient 
@@ -375,7 +357,7 @@ export function TestComponent() {
 }
 
 //Not found page
-function NotFoundComponent() {
+export function NotFoundComponent() {
     console.log("not founds")
     return createElement('div', {
         attrs: {
@@ -391,3 +373,5 @@ function NotFoundComponent() {
         ]
     });
 }
+
+setRootComponent(App);

@@ -8,7 +8,7 @@ import { TestComponent } from './components';
 
 
 //routes
-const routes = {
+export const routes = {
     '/': App,
     '/todo': TodoComponent,
     '/items/:id': ItemsComponent,

@@ -584,9 +584,10 @@ exports.renderApp = renderApp;
 exports.setRootComponent = setRootComponent;
 var _render = require("../dom/render");
 var _diff = require("../dom/diff");
-var _test = require("../test");
 var _mount = require("../eventSysytem/mount");
 var _eventDelegator = require("./eventDelegator");
+//import { App } from "../test";
+
 // Render the app to the DOM
 var currentVNode = null; // Current Virtual DOM
 
@@ -638,7 +639,7 @@ function renderApp() {
     (0, _eventDelegator.createEventDelegator)($rootEl);
   }
 }
-},{"../dom/render":"dom/render.js","../dom/diff":"dom/diff.js","../test":"test.js","../eventSysytem/mount":"eventSysytem/mount.js","./eventDelegator":"eventSysytem/eventDelegator.js"}],"core/router.js":[function(require,module,exports) {
+},{"../dom/render":"dom/render.js","../dom/diff":"dom/diff.js","../eventSysytem/mount":"eventSysytem/mount.js","./eventDelegator":"eventSysytem/eventDelegator.js"}],"core/router.js":[function(require,module,exports) {
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -886,7 +887,7 @@ function initializeStore(newInitialState) {
   var storedState = store.loadStateFromLocalStorage();
 
   // If there is no stored state, reinitialize with the newInitialState
-  if (storedState === null) {
+  if (storedState === null || storedState === undefined) {
     store.reinitialize(newInitialState); // Reinitialize the store
   } else {
     console.log("Using existing state from localStorage");
@@ -1594,12 +1595,8 @@ function ItemsComponent(_ref2) {
     todo = _store$getState2.todo,
     editingIndex = _store$getState2.editingIndex,
     editedTodo = _store$getState2.editedTodo;
-
-  // Extract item ID from the path (e.g., /items/3)
-  var itemId = parseInt(path.split('/')[2], 10) - 1; // URL format is /items/:id (adjusting for 0-based index)
-  var selectedTodo = todo[itemId]; // Get the specific todo by index
-
-  // If there's no todo for the given ID, return early
+  var itemId = parseInt(path.split('/')[2], 10) - 1; // Get the specific todo
+  var selectedTodo = todo[itemId];
   if (!selectedTodo) {
     return (0, _createElem.createElement)('div', {
       children: [(0, _createElem.createElement)('p', {
@@ -1607,68 +1604,50 @@ function ItemsComponent(_ref2) {
       })]
     });
   }
+  var localEditedTodo = editedTodo || selectedTodo.text; // Temporary local state
 
-  // Handle input change for editing the todo
   var handleInputChange = function handleInputChange(event) {
-    var value = event.target.value;
-    _stateManager.store.setState({
-      editedTodo: value
-    }); // Update editedTodo in the store
+    localEditedTodo = event.target.value; // Update local variable instead
   };
-
-  // Handle saving the edited todo
   var handleSave = function handleSave() {
-    var _store$getState3 = _stateManager.store.getState(),
-      editedTodo = _store$getState3.editedTodo,
-      todo = _store$getState3.todo;
-    if (editedTodo.trim()) {
+    if (localEditedTodo.trim()) {
       var updatedTodos = _toConsumableArray(todo);
       updatedTodos[itemId] = _objectSpread(_objectSpread({}, selectedTodo), {}, {
-        text: editedTodo
-      }); // Update the specific todo's text
+        text: localEditedTodo
+      });
       _stateManager.store.setState({
         todo: updatedTodos,
         editingIndex: null,
         editedTodo: ''
       });
-      (0, _renderApp.renderApp)(); // Re-render after saving
+      (0, _renderApp.renderApp)();
     }
   };
-
-  // Handle deleting the todo and navigate back to the main todo list
   var handleDelete = function handleDelete() {
     var updatedTodos = todo.filter(function (_, index) {
       return index !== itemId;
-    }); // Remove the selected todo
+    });
     _stateManager.store.setState({
       todo: updatedTodos
     });
-    (0, _renderApp.renderApp)(); // Re-render after deleting
-
-    // Navigate back to the main todo list
-    router.navigate('/todo'); // Assuming your main todo component is at /todo
+    (0, _renderApp.renderApp)();
+    router.navigate('/todo');
   };
-
-  // Handle starting the edit process
   var handleEdit = function handleEdit() {
     _stateManager.store.setState({
       editingIndex: itemId,
       editedTodo: selectedTodo.text
     });
   };
-
-  // Handle canceling the edit and navigating back
   var handleCancel = function handleCancel() {
     _stateManager.store.setState({
       editingIndex: null,
       editedTodo: ''
     });
-    router.navigate('/todo'); // Navigate back to the todo list
+    router.navigate('/todo');
   };
   return (0, _createElem.createElement)('div', {
-    children: [
-    // Home Button
-    (0, _button.Button)({
+    children: [(0, _button.Button)({
       id: 'home-button',
       onClick: function onClick() {
         return router.navigate('/');
@@ -1676,25 +1655,19 @@ function ItemsComponent(_ref2) {
       children: '<<<Home'
     }), (0, _createElem.createElement)('h2', {
       children: ['Todo Item']
-    }),
-    // Conditionally show either the edit form or the todo with "Edit" and "Delete" buttons
-    editingIndex === itemId ? (0, _createElem.createElement)('div', {
-      children: [
-      // Input field to edit the todo
-      (0, _createElem.createElement)('input', {
+    }), editingIndex === itemId ? (0, _createElem.createElement)('div', {
+      children: [(0, _createElem.createElement)('input', {
         attrs: {
           props: {
             type: 'text',
-            value: editedTodo || selectedTodo.text
+            value: localEditedTodo
           },
-          // Default to selectedTodo if editedTodo is not yet set
+          // Use local variable
           events: {
             onInput: handleInputChange
           }
         }
-      }),
-      // Save button to save the edited todo
-      (0, _createElem.createElement)('button', {
+      }), (0, _createElem.createElement)('button', {
         attrs: {
           props: {
             class: 'save-button'
@@ -1704,9 +1677,7 @@ function ItemsComponent(_ref2) {
           }
         },
         children: ['Save']
-      }),
-      // Cancel button to cancel editing and go back
-      (0, _createElem.createElement)('button', {
+      }), (0, _createElem.createElement)('button', {
         attrs: {
           props: {
             class: 'cancel-button'
@@ -1718,13 +1689,9 @@ function ItemsComponent(_ref2) {
         children: ['Cancel']
       })]
     }) : (0, _createElem.createElement)('div', {
-      children: [
-      // Display the todo text
-      (0, _createElem.createElement)('p', {
+      children: [(0, _createElem.createElement)('p', {
         children: ["Todo: ".concat(selectedTodo.text)]
-      }),
-      // Edit button
-      (0, _createElem.createElement)('button', {
+      }), (0, _createElem.createElement)('button', {
         attrs: {
           props: {
             class: 'edit-button'
@@ -1734,9 +1701,7 @@ function ItemsComponent(_ref2) {
           }
         },
         children: ['Edit']
-      }),
-      // Delete button to delete the todo
-      (0, _createElem.createElement)('button', {
+      }), (0, _createElem.createElement)('button', {
         attrs: {
           props: {
             class: 'delete-button'
@@ -1915,7 +1880,7 @@ var parent = module.bundle.parent;
 if ((!parent || !parent.isParcelRequire) && typeof WebSocket !== 'undefined') {
   var hostname = "" || location.hostname;
   var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-  var ws = new WebSocket(protocol + '://' + hostname + ':' + "34889" + '/');
+  var ws = new WebSocket(protocol + '://' + hostname + ':' + "36877" + '/');
   ws.onmessage = function (event) {
     checkedAssets = {};
     assetsToAccept = [];
