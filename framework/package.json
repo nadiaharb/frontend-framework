@@ -1,15 +1,15 @@
 {
-  "name": "newframe",
+  "name": "pmk-nh-framework",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
     "dev": "parcel src/index.html",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "keywords": ["framework", "javascript", "frontend", "parcel"],
+  "author": "Paul Martin Korp, Nadzeya Harbuzava",
+  "license": "MIT",
+  "description": "A lightweight JavaScript framework for building web applications.",
   "devDependencies": {
     "parcel-bundler": "^1.12.5"
   }
