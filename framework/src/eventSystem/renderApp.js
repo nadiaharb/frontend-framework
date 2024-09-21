@@ -1,7 +1,7 @@
 import { render } from "../dom/render";
 import { diff } from "../dom/diff";
 //import { App } from "../test";
-import {mount} from '../eventSysytem/mount'
+import { mount } from '../eventSystem/mount'
 import { createEventDelegator } from "./eventDelegator";
 
 // Render the app to the DOM

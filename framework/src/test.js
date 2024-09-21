@@ -340,9 +340,6 @@ export function CatFactComponent() {
     });
 }
 
-
-
-
 //TEST   LazyDropdown as a bonus
 
 
