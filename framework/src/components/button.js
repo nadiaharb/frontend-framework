@@ -6,6 +6,6 @@ export function Button({ id, onClick, children, style }) {
       props: { id, style },
       events: { onClick }
     },
-    children: [children]
+    children: Array.isArray(children) ? children : [children]
   });
 }

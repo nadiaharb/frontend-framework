@@ -124,6 +124,18 @@ Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.createElement = createElement;
+function _slicedToArray(r, e) { return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (null != t) { var e, n, i, u, a = [], f = !0, o = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; f = !1; } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = !0); } catch (r) { o = !0, n = r; } finally { try { if (!f && null != t.return && (u = t.return(), Object(u) !== u)) return; } finally { if (o) throw n; } } return a; } }
+function _arrayWithHoles(r) { if (Array.isArray(r)) return r; }
+function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
+function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
 // It takes a tagName to specify the HTML element type ( 'div', 'span') and an 
 //optional object containing attrs (props:(for example id, class,etc) and events(onClick, onSubmit...))
 // and children (nested child elements).
@@ -134,14 +146,61 @@ function createElement(tagName) {
   var _ref = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {},
     _ref$attrs = _ref.attrs,
     attrs = _ref$attrs === void 0 ? {} : _ref$attrs,
+    _ref$events = _ref.events,
+    events = _ref$events === void 0 ? {} : _ref$events,
     _ref$children = _ref.children,
     children = _ref$children === void 0 ? [] : _ref$children;
-  // console.log(tagName, attrs, children, "create")
+  // Normalize children so that strings and numbers are wrapped as text nodes
+  if (!Array.isArray(children)) {
+    children = [children]; // Wrap single child in an array
+  }
+  children = children.map(function (child) {
+    return typeof child === 'string' || typeof child === 'number' ? createTextElement(child) // If the child is a string or number, wrap it
+    : child;
+  });
+
+  // Return the virtual DOM structure
   return {
     tagName: tagName,
-    attrs: attrs,
+    attrs: processAttributes(attrs),
+    events: events,
     children: children
   };
+}
+
+// Helper function to create text nodes
+function createTextElement(text) {
+  return {
+    tagName: 'TEXT_NODE',
+    textContent: String(text)
+  };
+}
+
+// Helper function to handle attributes normalization (e.g., merging class names)
+function processAttributes(attrs) {
+  var processedAttrs = _objectSpread({}, attrs);
+
+  // Handle 'class' or 'className' merging
+  if (attrs.className || attrs.class) {
+    processedAttrs.className = [attrs.className, attrs.class].filter(Boolean).join(' ');
+    delete processedAttrs.class; // Remove legacy 'class' if it's there
+  }
+
+  // Handle 'style' object to string conversion
+  if (attrs.style && _typeof(attrs.style) === 'object') {
+    processedAttrs.style = Object.entries(attrs.style).map(function (_ref2) {
+      var _ref3 = _slicedToArray(_ref2, 2),
+        key = _ref3[0],
+        value = _ref3[1];
+      return "".concat(kebabCase(key), ": ").concat(value);
+    }).join('; ');
+  }
+  return processedAttrs;
+}
+
+// Helper function to convert camelCase to kebab-case for CSS styles
+function kebabCase(str) {
+  return str.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 }
 },{}],"dom/render.js":[function(require,module,exports) {
 "use strict";
@@ -172,6 +231,9 @@ function render(vNode) {
   // Handle text nodes (strings)
   if (typeof vNode === 'string') {
     return document.createTextNode(vNode); // Create and return a text node
+  }
+  if (vNode.tagName === 'TEXT_NODE' && vNode.textContent) {
+    return document.createTextNode(vNode.textContent); // Handle explicit text node
   }
 
   // Handle virtual DOM elements (which are represented as objects)
@@ -221,8 +283,10 @@ function renderElem(_ref) {
       _key = _Object$entries2$_i[0],
       _value = _Object$entries2$_i[1];
     if (_key.startsWith('on')) {
-      $el.addEventListener(_key.substring(2).toLowerCase(), _value);
+      var eventType = _key.substring(2).toLowerCase();
+      $el.addEventListener(eventType, _value);
     } else {
+      // likely unnecessary
       $el.setAttribute(_key, _value);
     }
   }
@@ -324,15 +388,16 @@ var diffAttrs = function diffAttrs(oldAttrs, newAttrs) {
     var _Object$entries$_i = _slicedToArray(_Object$entries[_i], 2),
       k = _Object$entries$_i[0],
       v = _Object$entries$_i[1];
-    patches.push(function ($node) {
-      $node.setAttribute(k, v);
-      return $node;
-    });
+    if (oldProps[k] !== v) {
+      patches.push(function ($node) {
+        $node.setAttribute(k, v);
+        return $node;
+      });
+    }
   };
   for (var _i = 0, _Object$entries = Object.entries(newProps); _i < _Object$entries.length; _i++) {
     _loop();
   }
-
   // Remove old props
   var _loop2 = function _loop2(k) {
     if (!(k in newProps)) {
@@ -352,11 +417,11 @@ var diffAttrs = function diffAttrs(oldAttrs, newAttrs) {
       k = _Object$entries2$_i[0],
       v = _Object$entries2$_i[1];
     patches.push(function ($node) {
-      var eventType = k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+      var eventType = k.toLowerCase().replace(/^on/, ''); // 'onClick' -> 'click'
       if (oldEvents[k]) {
-        $node.removeEventListener(eventType, oldEvents[k]); // Remove old event listener
+        $node.removeEventListener(eventType, oldEvents[k]); // Remove old listener
       }
-      $node.addEventListener(eventType, v); // Add new event listener
+      $node.addEventListener(eventType, v); // Add new listener
       return $node;
     });
   };
@@ -368,7 +433,7 @@ var diffAttrs = function diffAttrs(oldAttrs, newAttrs) {
   var _loop4 = function _loop4(_k) {
     if (!(_k in newEvents)) {
       patches.push(function ($node) {
-        var eventType = _k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+        var eventType = _k.toLowerCase().replace(/^on/, '');
         $node.removeEventListener(eventType, oldEvents[_k]); // Remove old event listener
         return $node;
       });
@@ -382,6 +447,7 @@ var diffAttrs = function diffAttrs(oldAttrs, newAttrs) {
       var patch = _patches[_i3];
       patch($node);
     }
+    return $node;
   };
 };
 ////compares two lists of virtual children (old and new) and generates a 
@@ -465,12 +531,13 @@ function diff(vOldNode, vNewNode) {
     }
 
     // Handle string nodes (text nodes)
-    if (typeof vOldNode === 'string' || typeof vNewNode === 'string') {
+    if (typeof vOldNode === 'string' || typeof vNewNode === 'string' ||
+    // Added logic for TEXT_NODE handling
+    vOldNode.tagName === 'TEXT_NODE' || vNewNode.tagName === 'TEXT_NODE') {
       if (vOldNode !== vNewNode) {
         return function ($node) {
           var $newNode = render(vNewNode);
           if (!isRootElement) {
-            // Call unmount for the old node before replacing it
             (0, _unmount.unmount)(vOldNode);
             $node.replaceWith($newNode);
           }
@@ -483,11 +550,10 @@ function diff(vOldNode, vNewNode) {
       }
     }
 
-    // Handle cases where node types differ
+    // If the tag names differ, replace the whole node
     if (vOldNode.tagName !== vNewNode.tagName && !isRootElement) {
       return function ($node) {
         var $newNode = render(vNewNode);
-        // Call unmount for the old node before replacing it
         (0, _unmount.unmount)(vOldNode);
         $node.replaceWith($newNode);
         return $newNode;
@@ -984,7 +1050,132 @@ function Button(_ref) {
         onClick: onClick
       }
     },
-    children: [children]
+    children: Array.isArray(children) ? children : [children]
+  });
+}
+},{"../dom/createElem":"dom/createElem.js"}],"components/div.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Div = Div;
+var _createElem = require("../dom/createElem");
+function Div(_ref) {
+  var id = _ref.id,
+    children = _ref.children,
+    style = _ref.style;
+  return (0, _createElem.createElement)('div', {
+    attrs: {
+      props: {
+        id: id,
+        style: style
+      }
+    },
+    children: Array.isArray(children) ? children : [children]
+  });
+}
+},{"../dom/createElem":"dom/createElem.js"}],"components/form.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Form = Form;
+var _createElem = require("../dom/createElem");
+function Form(_ref) {
+  var id = _ref.id,
+    onSubmit = _ref.onSubmit,
+    children = _ref.children,
+    style = _ref.style;
+  return (0, _createElem.createElement)('form', {
+    attrs: {
+      props: {
+        id: id,
+        style: style
+      },
+      events: {
+        onSubmit: onSubmit
+      }
+    },
+    children: Array.isArray(children) ? children : [children]
+  });
+}
+},{"../dom/createElem":"dom/createElem.js"}],"components/label.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Label = Label;
+var _createElem = require("../dom/createElem");
+function Label(_ref) {
+  var forId = _ref.forId,
+    children = _ref.children,
+    style = _ref.style;
+  return (0, _createElem.createElement)('label', {
+    attrs: {
+      props: {
+        htmlFor: forId,
+        style: style
+      }
+    },
+    children: Array.isArray(children) ? children : [children]
+  });
+}
+},{"../dom/createElem":"dom/createElem.js"}],"components/paragraph.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Paragraph = Paragraph;
+var _createElem = require("../dom/createElem");
+function Paragraph(_ref) {
+  var id = _ref.id,
+    children = _ref.children,
+    style = _ref.style,
+    className = _ref.className;
+  return (0, _createElem.createElement)('p', {
+    attrs: {
+      props: {
+        id: id,
+        style: style,
+        className: className
+      }
+    },
+    children: Array.isArray(children) ? children : [children]
+  });
+}
+},{"../dom/createElem":"dom/createElem.js"}],"components/input.js":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Input = Input;
+var _createElem = require("../dom/createElem");
+function Input(_ref) {
+  var id = _ref.id,
+    value = _ref.value,
+    onInput = _ref.onInput,
+    placeholder = _ref.placeholder,
+    _ref$type = _ref.type,
+    type = _ref$type === void 0 ? 'text' : _ref$type,
+    style = _ref.style;
+  return (0, _createElem.createElement)('input', {
+    attrs: {
+      props: {
+        id: id,
+        value: value,
+        placeholder: placeholder,
+        type: type,
+        style: style
+      },
+      events: {
+        onInput: onInput
+      }
+    }
   });
 }
 },{"../dom/createElem":"dom/createElem.js"}],"core/httpClient.js":[function(require,module,exports) {
@@ -1307,6 +1498,11 @@ var _renderApp = require("./eventSysytem/renderApp");
 var _router = require("./core/router");
 var _stateManager = require("./core/stateManager");
 var _button = require("./components/button");
+var _div = require("./components/div");
+var _form = require("./components/form");
+var _label = require("./components/label");
+var _paragraph = require("./components/paragraph");
+var _input = require("./components/input");
 var _httpClient = require("./core/httpClient");
 var _lazydrop = require("./features/lazydrop");
 function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
@@ -1360,23 +1556,16 @@ var router = new _router.Router(routes);
 function App(_ref) {
   var path = _ref.path,
     queryParams = _ref.queryParams;
-  return (0, _createElem.createElement)('div', {
-    attrs: {
-      props: {
-        id: "main-app",
-        class: 'any yoo',
-        style: 'background-color: lightblue;'
-      } // Main container
-    },
+  return (0, _div.Div)({
+    id: "main-app",
+    // Main container
+    class: "any",
+    style: 'background-color: lightblue;',
     children: [
     // Navigation Buttons
-    (0, _createElem.createElement)('div', {
-      attrs: {
-        props: {
-          id: 'navigation',
-          class: "nav"
-        }
-      },
+    (0, _div.Div)({
+      id: 'navigation',
+      class: "nav",
       children: [(0, _button.Button)({
         id: 'home-button',
         onClick: function onClick() {
@@ -1469,121 +1658,59 @@ function TodoComponent() {
     });
     (0, _renderApp.renderApp)(); // Trigger re-render
   };
-  return (0, _createElem.createElement)('div', {
-    attrs: {
-      props: {
-        id: 'todo-page'
-      }
-    },
-    children: [
-    // Home Button
-    (0, _button.Button)({
+  return (0, _div.Div)({
+    id: 'todo-page',
+    children: [(0, _button.Button)({
       id: 'home-button',
       onClick: function onClick() {
         return router.navigate('/');
       },
       children: '<<<Home'
-    }), (0, _createElem.createElement)('h2', {
-      attrs: {
-        props: {
-          id: 'todo-header'
-        }
-      },
-      children: ['TODO Page']
-    }), (0, _createElem.createElement)('div', {
-      attrs: {
-        props: {
-          id: 'todo-list'
-        }
-      },
+    }), (0, _label.Label)({
+      forId: 'todo-header',
+      children: 'TODO Page'
+    }), (0, _div.Div)({
+      id: 'todo-list',
       children: todo.map(function (item, index) {
-        return (0, _createElem.createElement)('div', {
-          attrs: {
-            props: {
-              class: 'todo-item'
-            }
-          },
-          children: [(0, _createElem.createElement)('p', {
-            attrs: {
-              props: {
-                class: "todo-text ".concat(item.done ? 'done' : ''),
-                style: "text-decoration: ".concat(item.done ? 'line-through' : 'none') // Strikethrough if marked as done
-              }
-              // events: { onClick: () => handleItemClick(index + 1) } // Navigate to item details
+        return (0, _div.Div)({
+          id: "todo-item-".concat(index),
+          children: [(0, _label.Label)({
+            forId: "todo-text-".concat(index),
+            children: item.text,
+            style: "text-decoration: ".concat(item.done ? 'line-through' : 'none')
+          }), (0, _button.Button)({
+            id: "modify-button-".concat(index),
+            onClick: function onClick() {
+              return handleItemClick(index + 1);
             },
-            children: [item.text] // Display the text of the todo
-          }),
-          // Modify Button
-          (0, _createElem.createElement)('button', {
-            attrs: {
-              props: {
-                class: 'modify-button',
-                style: "display: ".concat(item.done ? 'none' : '')
-              },
-              events: {
-                onClick: function onClick() {
-                  return handleItemClick(index + 1);
-                }
-              } // Navigate to item page for editing
+            children: 'Modify',
+            style: item.done ? 'display: none' : ''
+          }), (0, _button.Button)({
+            id: "done-button-".concat(index),
+            onClick: function onClick() {
+              return handleMarkAsDone(index);
             },
-            children: ['Modify']
-          }),
-          // Mark as Done Button
-          (0, _createElem.createElement)('button', {
-            attrs: {
-              props: {
-                class: 'done-button'
-              },
-              events: {
-                onClick: function onClick() {
-                  return handleMarkAsDone(index);
-                }
-              } // Mark todo as done or undone
-            },
-            children: [item.done ? 'Undo' : 'Mark as Done'] // Toggle button text based on the status
+            children: item.done ? 'Undo' : 'Mark as Done'
           })]
         });
       })
-    }), (0, _createElem.createElement)('form', {
-      attrs: {
-        props: {
-          id: 'todo-form'
-        },
-        events: {
-          onSubmit: handleSubmit
-        }
-      },
-      children: [(0, _createElem.createElement)('input', {
-        attrs: {
-          props: {
-            id: 'todo-input',
-            type: 'text',
-            placeholder: 'Enter new todo'
-          },
-          events: {
-            onInput: handleInputChange
-          }
-        }
-      }), (0, _createElem.createElement)('button', {
-        attrs: {
-          props: {
-            type: 'submit'
-          }
-        },
-        children: ['Submit']
+    }), (0, _form.Form)({
+      id: 'todo-form',
+      onSubmit: handleSubmit,
+      children: [(0, _input.Input)({
+        id: 'todo-input',
+        placeholder: 'Enter new todo',
+        // Added empty value since otherwise it shows undefined for some reason
+        value: "",
+        onInput: handleInputChange
+      }), (0, _button.Button)({
+        id: 'submit-button',
+        children: 'Submit'
       })]
-    }),
-    // Clear Todo Button
-    (0, _createElem.createElement)('button', {
-      attrs: {
-        props: {
-          id: 'clear-todo-button'
-        },
-        events: {
-          onClick: handleClearTodos
-        }
-      },
-      children: ['Clear Todos']
+    }), (0, _button.Button)({
+      id: 'clear-todo-button',
+      onClick: handleClearTodos,
+      children: 'Clear Todos'
     })]
   });
 }
@@ -1598,8 +1725,8 @@ function ItemsComponent(_ref2) {
   var itemId = parseInt(path.split('/')[2], 10) - 1; // Get the specific todo
   var selectedTodo = todo[itemId];
   if (!selectedTodo) {
-    return (0, _createElem.createElement)('div', {
-      children: [(0, _createElem.createElement)('p', {
+    return (0, _div.Div)({
+      children: [(0, _paragraph.Paragraph)({
         children: ['Todo item not found']
       })]
     });
@@ -1646,7 +1773,7 @@ function ItemsComponent(_ref2) {
     });
     router.navigate('/todo');
   };
-  return (0, _createElem.createElement)('div', {
+  return (0, _div.Div)({
     children: [(0, _button.Button)({
       id: 'home-button',
       onClick: function onClick() {
@@ -1655,62 +1782,32 @@ function ItemsComponent(_ref2) {
       children: '<<<Home'
     }), (0, _createElem.createElement)('h2', {
       children: ['Todo Item']
-    }), editingIndex === itemId ? (0, _createElem.createElement)('div', {
-      children: [(0, _createElem.createElement)('input', {
-        attrs: {
-          props: {
-            type: 'text',
-            value: localEditedTodo
-          },
-          // Use local variable
-          events: {
-            onInput: handleInputChange
-          }
-        }
-      }), (0, _createElem.createElement)('button', {
-        attrs: {
-          props: {
-            class: 'save-button'
-          },
-          events: {
-            onClick: handleSave
-          }
-        },
-        children: ['Save']
-      }), (0, _createElem.createElement)('button', {
-        attrs: {
-          props: {
-            class: 'cancel-button'
-          },
-          events: {
-            onClick: handleCancel
-          }
-        },
-        children: ['Cancel']
+    }), editingIndex === itemId ? (0, _div.Div)({
+      children: [(0, _input.Input)({
+        id: 'edit-input',
+        type: 'text',
+        value: localEditedTodo,
+        onInput: handleInputChange
+      }), (0, _button.Button)({
+        id: 'save-button',
+        children: 'Save',
+        onClick: handleSave
+      }), (0, _button.Button)({
+        id: 'cancel-button',
+        children: 'Cancel',
+        onClick: handleCancel
       })]
-    }) : (0, _createElem.createElement)('div', {
-      children: [(0, _createElem.createElement)('p', {
+    }) : (0, _div.Div)({
+      children: [(0, _paragraph.Paragraph)({
         children: ["Todo: ".concat(selectedTodo.text)]
-      }), (0, _createElem.createElement)('button', {
-        attrs: {
-          props: {
-            class: 'edit-button'
-          },
-          events: {
-            onClick: handleEdit
-          }
-        },
-        children: ['Edit']
-      }), (0, _createElem.createElement)('button', {
-        attrs: {
-          props: {
-            class: 'delete-button'
-          },
-          events: {
-            onClick: handleDelete
-          }
-        },
-        children: ['Delete']
+      }), (0, _button.Button)({
+        id: 'edit-button',
+        children: 'Edit',
+        onClick: handleEdit
+      }), (0, _button.Button)({
+        id: 'delete-button',
+        children: 'Delete',
+        onClick: handleDelete
       })]
     })]
   });
@@ -1760,12 +1857,7 @@ function CatFactComponent() {
   }();
 
   // Render the component that will show the cat fact and the button
-  return (0, _createElem.createElement)('div', {
-    attrs: {
-      props: {
-        id: 'cat-fact'
-      }
-    },
+  return (0, _div.Div)({
     children: [
     // Home Button
     (0, _button.Button)({
@@ -1776,11 +1868,9 @@ function CatFactComponent() {
       children: '<<<Home'
     }), (0, _createElem.createElement)('h2', {
       children: ['Cat Fact']
-    }), (0, _createElem.createElement)('p', {
-      children: [_stateManager.store.getState().fact || 'No fact loaded yet.']
+    }), (0, _paragraph.Paragraph)({
+      children: [_stateManager.store.getState().fact || 'No fact loaded yet.'] // Display the fact from the store or default message
     }),
-    // Display the fact from the store or default message
-
     // Add a button to fetch a random cat fact
     (0, _button.Button)({
       id: 'get-fact-button',
@@ -1801,12 +1891,7 @@ function TestComponent() {
     return "Option ".concat(i + 1);
   });
   // console.log(largeOptionsArray, "large")
-  return (0, _createElem.createElement)('div', {
-    attrs: {
-      props: {
-        id: 'test-component'
-      }
-    },
+  return (0, _div.Div)({
     children: [
     // Home Button
     (0, _button.Button)({
@@ -1817,7 +1902,7 @@ function TestComponent() {
       children: '<<<Home'
     }), (0, _createElem.createElement)('h2', {
       children: ['Test Component']
-    }), (0, _createElem.createElement)('p', {
+    }), (0, _paragraph.Paragraph)({
       children: ['This is a test component for lazy dropdown']
     }),
     // Integrate LazyDropdown here
@@ -1829,20 +1914,12 @@ function TestComponent() {
 
 //Not found page
 function NotFoundComponent() {
-  console.log("not founds");
-  return (0, _createElem.createElement)('div', {
-    attrs: {
-      props: {
-        id: 'not-found'
-      }
-    },
+  console.log("Not found");
+  return (0, _div.Div)({
     children: [(0, _createElem.createElement)('h2', {
-      attrs: {
-        props: {
-          id: 'not-found-header'
-        }
-      },
       children: ['404 Not Found']
+    }), (0, _paragraph.Paragraph)({
+      children: ['The page you are looking for does not exist.']
     })]
   });
 }
@@ -1855,7 +1932,7 @@ _stateManager.store.subscribe(function () {
 });
 // Trigger the first render
 (0, _renderApp.renderApp)();
-},{"./dom/createElem":"dom/createElem.js","./eventSysytem/renderApp":"eventSysytem/renderApp.js","./core/router":"core/router.js","./core/stateManager":"core/stateManager.js","./components/button":"components/button.js","./core/httpClient":"core/httpClient.js","./features/lazydrop":"features/lazydrop.js"}],"../node_modules/parcel-bundler/src/builtins/hmr-runtime.js":[function(require,module,exports) {
+},{"./dom/createElem":"dom/createElem.js","./eventSysytem/renderApp":"eventSysytem/renderApp.js","./core/router":"core/router.js","./core/stateManager":"core/stateManager.js","./components/button":"components/button.js","./components/div":"components/div.js","./components/form":"components/form.js","./components/label":"components/label.js","./components/paragraph":"components/paragraph.js","./components/input":"components/input.js","./core/httpClient":"core/httpClient.js","./features/lazydrop":"features/lazydrop.js"}],"../node_modules/parcel-bundler/src/builtins/hmr-runtime.js":[function(require,module,exports) {
 var global = arguments[3];
 var OVERLAY_ID = '__parcel__error__overlay__';
 var OldModule = module.bundle.Module;
@@ -1880,7 +1957,7 @@ var parent = module.bundle.parent;
 if ((!parent || !parent.isParcelRequire) && typeof WebSocket !== 'undefined') {
   var hostname = "" || location.hostname;
   var protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-  var ws = new WebSocket(protocol + '://' + hostname + ':' + "36877" + '/');
+  var ws = new WebSocket(protocol + '://' + hostname + ':' + "37017" + '/');
   ws.onmessage = function (event) {
     checkedAssets = {};
     assetsToAccept = [];

@@ -6,6 +6,6 @@ export function Form({ id, onSubmit, children, style }) {
             props: { id, style },
             events: { onSubmit }
         },
-        children
+        children: Array.isArray(children) ? children : [children]
     });
 }

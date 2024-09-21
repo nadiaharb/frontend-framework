@@ -5,6 +5,6 @@ export function Label({ forId, children, style }) {
         attrs: {
             props: { htmlFor: forId, style }
         },
-        children: [children]
+        children: Array.isArray(children) ? children : [children]
     });
 }

@@ -14,6 +14,10 @@ export function render(vNode) {
         return document.createTextNode(vNode); // Create and return a text node
     }
 
+    if (vNode.tagName === 'TEXT_NODE' && vNode.textContent) {
+        return document.createTextNode(vNode.textContent); // Handle explicit text node
+    }
+
     // Handle virtual DOM elements (which are represented as objects)
     if (typeof vNode === 'object' && vNode.tagName) {
         return renderElem(vNode); // Render virtual DOM elements
@@ -48,8 +52,9 @@ export function renderElem({ tagName, attrs = {}, children = [] }) {
     // Set event listeners (events)
     for (const [key, value] of Object.entries(events)) {
         if (key.startsWith('on')) {
-            $el.addEventListener(key.substring(2).toLowerCase(), value);
-        } else {
+            const eventType = key.substring(2).toLowerCase();
+            $el.addEventListener(eventType, value);
+        } else { // likely unnecessary
             $el.setAttribute(key, value);
         }
     }

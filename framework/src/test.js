@@ -1,10 +1,15 @@
-import {createElement} from './dom/createElem'
+import { createElement } from './dom/createElem'
 import { setRootComponent } from './eventSysytem/renderApp'
 import { renderApp } from './eventSysytem/renderApp'
 import { Router } from "./core/router"
-import {store} from "./core/stateManager"
+import { store } from "./core/stateManager"
 import { initializeStore } from "./core/stateManager"
 import { Button } from "./components/button"
+import { Div } from "./components/div"
+import { Form } from "./components/form"
+import { Label } from "./components/label"
+import { Paragraph } from "./components/paragraph"
+import { Input } from "./components/input"
 import { HttpClient } from "./core/httpClient"
 import { LazyDropdown } from "./features/lazydrop"
 
@@ -14,15 +19,15 @@ import { LazyDropdown } from "./features/lazydrop"
 
 
 //it like useState in React //those values will be saved in local storage
-let initialState = { 
-     todo: [], 
-    fact:"", //cat fact to demonstrate httpClient getting data from external api
-    showTestComponent:true,
-    textContent:"Hello", 
-    editingIndex:null, 
-    editedTodo: "", 
-    startIndex:0,  //lazy dropdown
-    endIndex:20   //lazy dropdown
+let initialState = {
+    todo: [],
+    fact: "", //cat fact to demonstrate httpClient getting data from external api
+    showTestComponent: true,
+    textContent: "Hello",
+    editingIndex: null,
+    editedTodo: "",
+    startIndex: 0,  //lazy dropdown
+    endIndex: 20   //lazy dropdown
 };
 initializeStore(initialState);
 
@@ -33,26 +38,25 @@ const routes = {
     '/items/:id': ItemsComponent,
     '/404': NotFoundComponent,
     '/cats': CatFactComponent,
-    '/test':TestComponent,
-  };
-  
-  // Initialize the router
-  const router = new Router(routes);
+    '/test': TestComponent,
+};
+
+// Initialize the router
+const router = new Router(routes);
 
 
 //main component(Home PAge) (will contain nav buttons)
 
 export function App({ path, queryParams }) {
-    return createElement('div', {
-        attrs: {
-            props: { id: "main-app", class: 'any yoo', style: 'background-color: lightblue;' } // Main container
-        },
+    return Div({
+        id: "main-app", // Main container
+        class: "any",
+        style: 'background-color: lightblue;',
         children: [
             // Navigation Buttons
-            createElement('div', {
-                attrs: {
-                    props: { id: 'navigation', class: "nav" }
-                },
+            Div({
+                id: 'navigation',
+                class: "nav",
                 children: [
                     Button({
                         id: 'home-button',
@@ -134,82 +138,62 @@ export function TodoComponent() {
         renderApp(); // Trigger re-render
     };
 
-    return createElement('div', {
-        attrs: { props: { id: 'todo-page' } },
+    return Div({
+        id: 'todo-page',
         children: [
-            // Home Button
             Button({
                 id: 'home-button',
                 onClick: () => router.navigate('/'),
                 children: '<<<Home'
             }),
-            createElement('h2', {
-                attrs: { props: { id: 'todo-header' } },
-                children: ['TODO Page']
-            }),
-            createElement('div', {
-                attrs: { props: { id: 'todo-list' } },
-                children: todo.map((item, index) => {
-                    return createElement('div', {
-                        attrs: { props: { class: 'todo-item' } },
+            Label({ forId: 'todo-header', children: 'TODO Page' }),
+            Div({
+                id: 'todo-list',
+                children: todo.map((item, index) =>
+                    Div({
+                        id: `todo-item-${index}`,
                         children: [
-                            createElement('p', {
-                                attrs: {
-                                    props: {
-                                        class: `todo-text ${item.done ? 'done' : ''}`,
-                                        style: `text-decoration: ${item.done ? 'line-through' : 'none'}`  // Strikethrough if marked as done
-                                    },
-                                   // events: { onClick: () => handleItemClick(index + 1) } // Navigate to item details
-                                },
-                                children: [item.text]  // Display the text of the todo
+                            Label({
+                                forId: `todo-text-${index}`,
+                                children: item.text,
+                                style: `text-decoration: ${item.done ? 'line-through' : 'none'}`
                             }),
-                            // Modify Button
-                            createElement('button', {
-                                attrs: {
-                                    props: { class: 'modify-button',
-                                        style: `display: ${item.done ? 'none' : ''}` 
-                                     },
-                                    events: { onClick: () => handleItemClick(index + 1) } // Navigate to item page for editing
-                                },
-                                children: ['Modify']
+                            Button({
+                                id: `modify-button-${index}`,
+                                onClick: () => handleItemClick(index + 1),
+                                children: 'Modify',
+                                style: item.done ? 'display: none' : ''
                             }),
-                            // Mark as Done Button
-                            createElement('button', {
-                                attrs: {
-                                    props: { class: 'done-button' },
-                                    events: { onClick: () => handleMarkAsDone(index) } // Mark todo as done or undone
-                                },
-                                children: [item.done ? 'Undo' : 'Mark as Done']  // Toggle button text based on the status
+                            Button({
+                                id: `done-button-${index}`,
+                                onClick: () => handleMarkAsDone(index),
+                                children: item.done ? 'Undo' : 'Mark as Done'
                             })
                         ]
-                    });
-                })
+                    })
+                )
             }),
-            createElement('form', {
-                attrs: {
-                    props: { id: 'todo-form' },
-                    events: { onSubmit: handleSubmit }
-                },
+            Form({
+                id: 'todo-form',
+                onSubmit: handleSubmit,
                 children: [
-                    createElement('input', {
-                        attrs: {
-                            props: { id: 'todo-input', type: 'text', placeholder: 'Enter new todo' },
-                            events: { onInput: handleInputChange }
-                        }
+                    Input({
+                        id: 'todo-input',
+                        placeholder: 'Enter new todo',
+                        // Added empty value since otherwise it shows undefined for some reason
+                        value: "",
+                        onInput: handleInputChange
                     }),
-                    createElement('button', {
-                        attrs: { props: { type: 'submit' } },
-                        children: ['Submit']
+                    Button({
+                        id: 'submit-button',
+                        children: 'Submit'
                     })
                 ]
             }),
-            // Clear Todo Button
-            createElement('button', {
-                attrs: {
-                    props: { id: 'clear-todo-button' },
-                    events: { onClick: handleClearTodos }
-                },
-                children: ['Clear Todos']
+            Button({
+                id: 'clear-todo-button',
+                onClick: handleClearTodos,
+                children: 'Clear Todos'
             })
         ]
     });
@@ -222,16 +206,19 @@ export function TodoComponent() {
 //page to demonstrate Router dynamic urls(/items/:id)
 export function ItemsComponent({ path }) {
     const { todo, editingIndex, editedTodo } = store.getState();
-    
+
     const itemId = parseInt(path.split('/')[2], 10) - 1; // Get the specific todo
     const selectedTodo = todo[itemId];
 
     if (!selectedTodo) {
-        return createElement('div', {
-            children: [createElement('p', { children: ['Todo item not found'] })]
+        return Div({
+            children: [
+                Paragraph({
+                    children: ['Todo item not found']
+                })
+            ]
         });
     }
-
     let localEditedTodo = editedTodo || selectedTodo.text; // Temporary local state
 
     const handleInputChange = (event) => {
@@ -263,7 +250,7 @@ export function ItemsComponent({ path }) {
         router.navigate('/todo');
     };
 
-    return createElement('div', {
+    return Div({
         children: [
             Button({
                 id: 'home-button',
@@ -271,47 +258,41 @@ export function ItemsComponent({ path }) {
                 children: '<<<Home'
             }),
             createElement('h2', { children: ['Todo Item'] }),
-            editingIndex === itemId 
-                ? createElement('div', {
+            editingIndex === itemId
+                ? Div({
                     children: [
-                        createElement('input', {
-                            attrs: {
-                                props: { type: 'text', value: localEditedTodo }, // Use local variable
-                                events: { onInput: handleInputChange }
-                            }
+                        Input({
+                            id: 'edit-input',
+                            type: 'text',
+                            value: localEditedTodo,
+                            onInput: handleInputChange
                         }),
-                        createElement('button', {
-                            attrs: {
-                                props: { class: 'save-button' },
-                                events: { onClick: handleSave }
-                            },
-                            children: ['Save']
+                        Button({
+                            id: 'save-button',
+                            children: 'Save',
+                            onClick: handleSave
                         }),
-                        createElement('button', {
-                            attrs: {
-                                props: { class: 'cancel-button' },
-                                events: { onClick: handleCancel }
-                            },
-                            children: ['Cancel']
+                        Button({
+                            id: 'cancel-button',
+                            children: 'Cancel',
+                            onClick: handleCancel
                         })
                     ]
                 })
-                : createElement('div', {
+                : Div({
                     children: [
-                        createElement('p', { children: [`Todo: ${selectedTodo.text}`] }),
-                        createElement('button', {
-                            attrs: {
-                                props: { class: 'edit-button' },
-                                events: { onClick: handleEdit }
-                            },
-                            children: ['Edit']
+                        Paragraph({
+                            children: [`Todo: ${selectedTodo.text}`]
                         }),
-                        createElement('button', {
-                            attrs: {
-                                props: { class: 'delete-button' },
-                                events: { onClick: handleDelete }
-                            },
-                            children: ['Delete']
+                        Button({
+                            id: 'edit-button',
+                            children: 'Edit',
+                            onClick: handleEdit
+                        }),
+                        Button({
+                            id: 'delete-button',
+                            children: 'Delete',
+                            onClick: handleDelete
                         })
                     ]
                 })
@@ -337,18 +318,18 @@ export function CatFactComponent() {
     };
 
     // Render the component that will show the cat fact and the button
-    return createElement('div', {
-        attrs: { props: { id: 'cat-fact' } },
+    return Div({
         children: [
-             // Home Button
-             Button({
+            // Home Button
+            Button({
                 id: 'home-button',
                 onClick: () => router.navigate('/'),
                 children: '<<<Home'
             }),
             createElement('h2', { children: ['Cat Fact'] }),
-            createElement('p', { children: [store.getState().fact || 'No fact loaded yet.'] }), // Display the fact from the store or default message
-            
+            Paragraph({
+                children: [store.getState().fact || 'No fact loaded yet.'] // Display the fact from the store or default message
+            }),
             // Add a button to fetch a random cat fact
             Button({
                 id: 'get-fact-button',
@@ -369,18 +350,18 @@ export function TestComponent() {
     // Example array of 10k items
     const largeOptionsArray = Array.from({ length: 10000 }, (_, i) => `Option ${i + 1}`);
     // console.log(largeOptionsArray, "large")
-    return createElement('div', {
-        attrs: { props: { id: 'test-component' } },
+    return Div({
         children: [
-             // Home Button
-             Button({
+            // Home Button
+            Button({
                 id: 'home-button',
                 onClick: () => router.navigate('/'),
                 children: '<<<Home'
             }),
             createElement('h2', { children: ['Test Component'] }),
-            createElement('p', { children: ['This is a test component for lazy dropdown'] }),
-            
+            Paragraph({
+                children: ['This is a test component for lazy dropdown']
+            }),
             // Integrate LazyDropdown here
             LazyDropdown({ options: largeOptionsArray })
         ]
@@ -389,17 +370,14 @@ export function TestComponent() {
 
 //Not found page
 function NotFoundComponent() {
-    console.log("not founds")
-    return createElement('div', {
-        attrs: {
-            props: { id: 'not-found' }
-        },
+    console.log("Not found")
+    return Div({
         children: [
             createElement('h2', {
-                attrs: {
-                    props: { id: 'not-found-header' }
-                },
                 children: ['404 Not Found']
+            }),
+            Paragraph({
+                children: ['The page you are looking for does not exist.']
             })
         ]
     });
@@ -407,9 +385,9 @@ function NotFoundComponent() {
 
 //re-render on state update(for example new item added to todo list)
 store.subscribe(() => {
-  renderApp();
-  // Ensure the current route is re-rendered
-  router.handleRouteChange();
+    renderApp();
+    // Ensure the current route is re-rendered
+    router.handleRouteChange();
 });
 // Trigger the first render
 renderApp();

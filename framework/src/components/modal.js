@@ -25,7 +25,7 @@ export function Modal({ isVisible, title, content, onSave, onCancel }) {
             }),
             createElement('div', {
                 attrs: { props: { class: 'modal-body' } },
-                children: [content]
+                children: Array.isArray(content) ? content : [content]
             }),
             createElement('div', {
                 attrs: { props: { class: 'modal-footer' } },
@@ -54,4 +54,3 @@ export function Modal({ isVisible, title, content, onSave, onCancel }) {
         children: [overlay, modalContent]
     });
 }
- 

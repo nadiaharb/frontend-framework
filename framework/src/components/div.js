@@ -5,6 +5,6 @@ export function Div({ id, children, style }) {
         attrs: {
             props: { id, style }
         },
-        children
+        children: Array.isArray(children) ? children : [children]
     });
 }

@@ -21,12 +21,13 @@ const diffAttrs = (oldAttrs, newAttrs) => {
 
     // Set new props (regular attributes)
     for (const [k, v] of Object.entries(newProps)) {
-        patches.push($node => {
-            $node.setAttribute(k, v);
-            return $node;
-        });
+        if (oldProps[k] !== v) {
+            patches.push($node => {
+                $node.setAttribute(k, v);
+                return $node;
+            });
+        }
     }
-
     // Remove old props
     for (const k in oldProps) {
         if (!(k in newProps)) {
@@ -40,11 +41,11 @@ const diffAttrs = (oldAttrs, newAttrs) => {
     // Set new event listeners
     for (const [k, v] of Object.entries(newEvents)) {
         patches.push($node => {
-            const eventType = k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+            const eventType = k.toLowerCase().replace(/^on/, ''); // 'onClick' -> 'click'
             if (oldEvents[k]) {
-                $node.removeEventListener(eventType, oldEvents[k]); // Remove old event listener
+                $node.removeEventListener(eventType, oldEvents[k]); // Remove old listener
             }
-            $node.addEventListener(eventType, v); // Add new event listener
+            $node.addEventListener(eventType, v); // Add new listener
             return $node;
         });
     }
@@ -53,7 +54,7 @@ const diffAttrs = (oldAttrs, newAttrs) => {
     for (const k in oldEvents) {
         if (!(k in newEvents)) {
             patches.push($node => {
-                const eventType = k.toLowerCase(); // The event type, e.g., 'click' for 'onClick'
+                const eventType = k.toLowerCase().replace(/^on/, '');
                 $node.removeEventListener(eventType, oldEvents[k]); // Remove old event listener
                 return $node;
             });
@@ -64,37 +65,38 @@ const diffAttrs = (oldAttrs, newAttrs) => {
         for (const patch of patches) {
             patch($node);
         }
+        return $node;
     };
 };
 ////compares two lists of virtual children (old and new) and generates a 
 //list of patches to update the actual DOM nodes
-const diffChildren=(oldVChildren, newVChildren)=>{
-    
-    const childrenPatches=[]
-    for (const [oldChild,newChild] of zip(oldVChildren,newVChildren)){
-        childrenPatches.push(diff(oldChild,newChild))
+const diffChildren = (oldVChildren, newVChildren) => {
+
+    const childrenPatches = []
+    for (const [oldChild, newChild] of zip(oldVChildren, newVChildren)) {
+        childrenPatches.push(diff(oldChild, newChild))
     }
-    const additionalPatches=[]
-    for(const additionalChild of newVChildren.slice(oldVChildren.length)){
-        additionalPatches.push($node =>{
+    const additionalPatches = []
+    for (const additionalChild of newVChildren.slice(oldVChildren.length)) {
+        additionalPatches.push($node => {
             $node.appendChild(render(additionalChild))
             return $node
         })
     }
 
-   return $parent=>{
-          for(const [patch,child] of zip(childrenPatches, $parent.childNodes)){
-             patch(child)
-          }
+    return $parent => {
+        for (const [patch, child] of zip(childrenPatches, $parent.childNodes)) {
+            patch(child)
+        }
 
-          for (const patch of additionalPatches){
+        for (const patch of additionalPatches) {
             patch($parent)
-           }
-           return $parent
-        
-   }
+        }
+        return $parent
 
-  
+    }
+
+
 }
 
 
@@ -119,12 +121,13 @@ export function diff(vOldNode, vNewNode) {
         }
 
         // Handle string nodes (text nodes)
-        if (typeof vOldNode === 'string' || typeof vNewNode === 'string') {
+        if (typeof vOldNode === 'string' || typeof vNewNode === 'string' ||
+            // Added logic for TEXT_NODE handling
+            vOldNode.tagName === 'TEXT_NODE' || vNewNode.tagName === 'TEXT_NODE') {
             if (vOldNode !== vNewNode) {
                 return $node => {
                     const $newNode = render(vNewNode);
                     if (!isRootElement) {
-                        // Call unmount for the old node before replacing it
                         unmount(vOldNode);
                         $node.replaceWith($newNode);
                     }
@@ -135,11 +138,10 @@ export function diff(vOldNode, vNewNode) {
             }
         }
 
-        // Handle cases where node types differ
+        // If the tag names differ, replace the whole node
         if (vOldNode.tagName !== vNewNode.tagName && !isRootElement) {
             return $node => {
                 const $newNode = render(vNewNode);
-                // Call unmount for the old node before replacing it
                 unmount(vOldNode);
                 $node.replaceWith($newNode);
                 return $newNode;
@@ -167,10 +169,10 @@ export function diff(vOldNode, vNewNode) {
 
 //utils
 //just a helper function
-const zip=(xs,ys)=>{
-    const zipped=[]
-    for(let i=0; i<Math.min(xs.length,ys.length);i++){
-        zipped.push([xs[i],ys[i]])
+const zip = (xs, ys) => {
+    const zipped = []
+    for (let i = 0; i < Math.min(xs.length, ys.length); i++) {
+        zipped.push([xs[i], ys[i]])
     }
     return zipped
 }
