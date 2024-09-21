@@ -356,7 +356,7 @@ export function TestComponent() {
             Button({
                 id: 'home-button',
                 onClick: () => router.navigate('/'),
-                children: '<<<Home'
+                children: '<<< Home'
             }),
             createElement('h2', { children: ['Test Component'] }),
             Paragraph({

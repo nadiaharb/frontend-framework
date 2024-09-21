@@ -1,4 +1,4 @@
-import { unmount } from "../eventSysytem/unmount";
+import { unmount } from "../eventSystem/unmount";
 //This is probably the core of the framework
 //I recommend to watch this video  >>>> https://dev.to/ycmjason/building-a-simple-virtual-dom-from-scratch-3d05 
 //it helped me to understand whats is going on more than a book)))

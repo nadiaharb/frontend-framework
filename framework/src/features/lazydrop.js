@@ -43,17 +43,17 @@ export function LazyDropdown({ options, visibleOptions = 20 }) {
 
     return createElement('div', {
         attrs: {
-            props: { 
-                class: 'lazy-dropdown', 
+            props: {
+                class: 'lazy-dropdown',
                 style: 'height: 200px; overflow-y: auto; border: 1px solid #ccc;' // Apply styles directly in the props attribute
             },
             events: { onScroll: handleScroll } // Attach the scroll handler
         },
         children: visibleOptionsList.map(option => {
             return createElement('div', {
-                attrs: { 
-                    props: { 
-                        class: 'dropdown-option', 
+                attrs: {
+                    props: {
+                        class: 'dropdown-option',
                         style: 'padding: 5px;' // Apply styles directly in the props attribute
                     }
                 },
