@@ -176,7 +176,8 @@ touch src/index.html src/main.js`
 Add the following code to your `index.html` file:
 
 
-`<!DOCTYPE html>
+`
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -188,20 +189,40 @@ Add the following code to your `index.html` file:
     <div id="app"></div>
     <script type="module" src="main.js"></script>
 </body>
-</html>`
+</html>
+`
 
 ### Step 5: Set Up Your `main.js`
 
 In your `main.js`, import and configure the framework:
 
 
-`import { setRootComponent } from "pmk-nh-framework/src/eventSysytem/renderApp";
+`
+import { setRootComponent } from "pmk-nh-framework/src/eventSystem/renderApp";
 import { createElement } from 'pmk-nh-framework/src/dom/createElem'
-import { renderApp } from 'pmk-nh-framework/src/eventSysytem/renderApp'
+import { renderApp } from 'pmk-nh-framework/src/eventSystem/renderApp'
+import { Router } from "pmk-nh-framework/src/core/router";
+import { initializeStore } from "pmk-nh-framework/src/core/stateManager";
+
+
+let initialState = {
+    todo: []
+   
+};
+initializeStore(initialState);
+
+//routes
+const routes = {
+    '/': App
+  
+};
+
+// Initialize the router
+const router = new Router(routes);
 
 function App({ path, queryParams }) {
     return createElement('div', {
-
+        children: [
             // Main Content
             createElement('div', {
                 children: [
@@ -209,23 +230,25 @@ function App({ path, queryParams }) {
                         attrs: {
                             props: { id: 'header', class: 'class' }
                         },
-                        children: ['My App'] 
+                        children: ['My App']
                     })
                 ]
             })
-        
+        ]
     });
 }
 
+
 setRootComponent(App);
-//re-render on state update(for example new item added to todo list)
+
 store.subscribe(() => {
     renderApp();
-    // Ensure the current route is re-rendered
+
     router.handleRouteChange();
   });
-  // Trigger the first render
+ 
   renderApp();
+
 `
 
 ### Step 6: Run Your Application
