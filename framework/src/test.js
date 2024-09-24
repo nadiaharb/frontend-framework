@@ -1,8 +1,9 @@
 import { createElement } from './dom/createElem'
-import { setRootComponent } from './eventSysytem/renderApp'
-import { renderApp } from './eventSysytem/renderApp'
+import { setRootComponent } from './eventSystem/renderApp'
+import {renderApp} from './eventSystem/renderApp'
 import { Router } from "./core/router"
-import { store } from "./core/stateManager"
+import { Store } from './core/stateManager'
+import { store } from './core/stateManager'
 import { initializeStore } from "./core/stateManager"
 import { Button } from "./components/button"
 import { Div } from "./components/div"

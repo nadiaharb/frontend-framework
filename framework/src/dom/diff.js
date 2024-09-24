@@ -1,16 +1,5 @@
 import { unmount } from "../eventSystem/unmount";
-//This is probably the core of the framework
-//I recommend to watch this video  >>>> https://dev.to/ycmjason/building-a-simple-virtual-dom-from-scratch-3d05 
-//it helped me to understand whats is going on more than a book)))
 
-
-
-
-
-
-//generates a list of patches(changes) to update 
-//the attributes and event listeners of a DOM node based on differences between old and new attributes
-//updating class,id ,style, etc.. and onclick, onSubmit, onInput listeners
 const diffAttrs = (oldAttrs, newAttrs) => {
     const patches = [];
 

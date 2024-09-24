@@ -1,8 +1,4 @@
 
-//here we call renderElem if node type is element, 
-//and if its type text we just return real DOM of that type
-//There are 4 node types but i used only 2. We can add all of them if needed.
-// 17-09 added support for all Node use cases. This is a placeholder until any potentially more efficient logic is applied to alleviate any potential concerns.
 export function render(vNode) {
     // Handle null or undefined virtual nodes
     if (!vNode) {

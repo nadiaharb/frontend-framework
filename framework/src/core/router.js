@@ -1,14 +1,5 @@
 import { render } from "../dom/render";
 
-
-//manages client-side routing in a single-page application.
-// It listens for changes in the URL, updates the displayed
-// content based on the current route, 
-//and allows navigation between routes. The router also supports handling internal 
-//link clicks to change the URL without reloading the page
-//Similar to the Router used in React i guess, but ofc super simple version. I think its enough for our framework
-
-
 export class Router {
     constructor(routes) {
         this.routes = routes;

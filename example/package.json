@@ -15,6 +15,6 @@
     "typescript": "^5.6.2"
   },
   "dependencies": {
-    "pmk-nh-framework": "^1.0.5"
+    "pmk-nh-framework": "^1.0.8"
   }
 }

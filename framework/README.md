@@ -1,3 +1,66 @@
+
+### Instructions to Test the App
+
+1.  **Folder Structure Overview**
+
+    -   The project contains two main folders:
+        -   **`framework`**: This folder contains the core framework code.
+        -   **`example`**: This folder contains the example application built using the framework.
+        -   **`npm publication`**: The framework is published on npmjs.com and can be found at https://www.npmjs.com/package/pmk-nh-framework.
+2.  **Navigate to the Example App**
+
+    -   Open a terminal or command prompt.
+    -   Navigate to the `example` folder:
+
+        `cd path/to/your/project/example`
+
+3.  **Install Dependencies**
+
+    -   Ensure you have `npm` installed on your machine. If you haven't installed it yet, please do so from [Node.js official website](https://nodejs.org/).
+    -   In the `example` directory, run the following command to install the required dependencies:
+
+        `npm install`
+
+4.  **Ensure Parcel is Installed**
+
+    -   Parcel is a web application bundler. Make sure it's installed. You can check this by running:
+
+
+        `npx parcel --version`
+
+    -   If Parcel is not installed, you can install it globally using:
+
+
+        `npm install -g parcel`
+
+5.  **Run the Application**
+
+    -   Start the development server using the following command:
+
+        `npm run start`
+
+    -   This command will launch the application and typically open it in your default web browser. If it doesn't open automatically, you can navigate to `http://localhost:1234` (or the port specified in your `package.json`).
+6.  **Explore the Main Page**
+
+    -   Once the application is running, you will see the main page with a menu consisting of:
+        -   **Todo App**: This demonstrates the todo app functionality built using the framework.
+        -   **Bonus Part**: This section demonstrates the framework's HTTP client capabilities.
+        -   **Lazy Rendering Dropdown**: This section shows how lazy rendering is implemented, especially for dropdown lists with a large number of options (e.g., 10,000).
+7.  **Testing Each Feature**
+
+    -   **Todo App**: Click on the "Todo App" link in the menu to interact with the todo application. You can add, modify, and mark tasks as done.
+    -   **Bonus Part**: Click on the "Bonus Part" to see how the framework handles HTTP requests, fetching data from an external API or service.
+    -   **Lazy Rendering Dropdown**: Click on the "Lazy Rendering Dropdown" to test the dropdown feature that efficiently handles rendering a large number of options (e.g., 10,000). You should notice performance improvements compared to traditional rendering methods.
+
+
+### Additional Notes
+
+-   If you encounter any issues during installation or while running the application, ensure that you have a compatible version of Node.js and npm.
+-   Feel free to explore the code in both the `framework` and `example` folders to better understand how the application is structured and functions.
+
+By following these instructions, you should be able to successfully test the application built with our framework.
+
+
 Architecture and Design Principles
 ----------------------------------
 
@@ -67,6 +130,126 @@ The architecture of the framework is designed to be modular, maintainable, and s
 -   **Contents:**
     -   `testComponents.js`: Provides testing utilities or example components for testing purposes.
     -   `lazyDropdown.js`: Implements specific features such as lazy-loading dropdowns, adding extended functionality to the core framework.
+
+ Installation Instructions for PMK-NH Framework
+----------------------------------------------
+
+### Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+-   **Node.js** (version 14 or later)
+-   **npm** (Node Package Manager)
+
+### Step 1: Create a New Project
+
+1.  Open your terminal or command prompt.
+
+2.  Create a new directory for your project:
+
+
+    `mkdir my-app
+    cd my-app`
+
+3.  Initialize a new npm project:
+
+  
+    `npm init -y`
+
+### Step 2: Install the PMK-NH Framework
+
+You can install the PMK-NH framework directly from npm:
+
+`npm i pmk-nh-framework`
+
+### Step 3: Set Up Your Project Structure
+
+Create the necessary files for your application:
+
+
+
+`mkdir src
+touch src/index.html src/main.js`
+
+### Step 4: Update Your `index.html`
+
+Add the following code to your `index.html` file:
+
+
+`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My App</title>
+</head>
+<body>
+<!--MAKE SURE TO ADD DIV WITH ID "app" -->
+    <div id="app"></div>
+    <script type="module" src="main.js"></script>
+</body>
+</html>`
+
+### Step 5: Set Up Your `main.js`
+
+In your `main.js`, import and configure the framework:
+
+
+`import { setRootComponent } from "pmk-nh-framework/src/eventSysytem/renderApp";
+import { createElement } from 'pmk-nh-framework/src/dom/createElem'
+import { renderApp } from 'pmk-nh-framework/src/eventSysytem/renderApp'
+
+function App({ path, queryParams }) {
+    return createElement('div', {
+
+            // Main Content
+            createElement('div', {
+                children: [
+                    createElement('h1', {
+                        attrs: {
+                            props: { id: 'header', class: 'class' }
+                        },
+                        children: ['My App'] 
+                    })
+                ]
+            })
+        
+    });
+}
+
+setRootComponent(App);
+//re-render on state update(for example new item added to todo list)
+store.subscribe(() => {
+    renderApp();
+    // Ensure the current route is re-rendered
+    router.handleRouteChange();
+  });
+  // Trigger the first render
+  renderApp();
+`
+
+### Step 6: Run Your Application
+
+1.  Use Parcel to serve your application. You may need to install Parcel globally if you haven't done so:
+
+
+    `npm install -g parcel-bundler`
+
+2.  Now, run your application:
+
+   
+
+    `parcel src/index.html`
+
+3.  Open your browser and navigate to `http://localhost:1234` to see your application in action!
+
+### Additional Notes
+
+-   For production builds, you can use:
+
+  
+
+    `parcel build src/index.html`   
 
 Features and Code Examples
 --------------------------

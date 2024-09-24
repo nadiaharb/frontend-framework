@@ -1,6 +1,7 @@
-import { store } from "../core/stateManager";
+import { Store } from "../core/stateManager";
 import { createElement } from "../dom/createElem";
-import { renderApp } from "../eventSysytem/renderApp";
+import { renderApp } from "../eventSystem/renderApp";
+import { store } from "../core/stateManager";
 
 export function LazyDropdown({ options, visibleOptions = 20 }) {
     // Get the current state from the store

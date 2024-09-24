@@ -1,9 +1,6 @@
 
 
- // Event Delegator Function
- //It attaches event listeners (click, input, submit) 
- //to a root element and delegates events to find and execute the
- // appropriate event handlers defined on child elements. AS PER SPEC
+
  export function createEventDelegator(rootEl) {
     // Define event types you want to handle
     const events = ['click', 'input', 'submit']; // Add more events as needed

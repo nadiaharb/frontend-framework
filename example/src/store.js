@@ -1,6 +1,7 @@
 import { initializeStore } from "pmk-nh-framework/src/core/stateManager";
 
-//it like useState in React //those values will be saved in local storage
+export function SetAppStore(){
+ //those values will be saved in local storage
 let initialState = { 
     todo: [], 
    fact:"", //cat fact to demonstrate httpClient getting data from external api
@@ -12,3 +13,5 @@ let initialState = {
    endIndex:20   //lazy dropdown
 };
 initializeStore(initialState);
+}
+
