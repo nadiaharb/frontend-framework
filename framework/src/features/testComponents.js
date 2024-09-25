@@ -140,3 +140,11 @@ export function testNestedElements() {
 }
 
 
+function MockButton({ onClick }) {
+    return createElement('button', {
+        attrs: {
+            onClick
+        },
+        children: ['Mock Button'] // Default button text, can be customized if needed
+    });
+}
